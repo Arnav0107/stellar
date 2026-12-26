@@ -15,6 +15,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import {
+  getChainNowS,
   getRetryCount,
   isRetryableError,
   pollTransaction,
@@ -24,6 +25,7 @@ import {
 } from "../replay/retry.mjs";
 
 export {
+  getChainNowS,
   getRetryCount,
   isRetryableError,
   pollTransaction,
@@ -115,7 +117,7 @@ export async function simulateView(server, pubkey, contractId, method, ...args) 
     networkPassphrase: Networks.TESTNET,
   })
     .addOperation(new Contract(contractId).call(method, ...args))
-    .setTimeout(30)
+    .setTimeout(0)
     .build();
   const sim = await withRetry(() => server.simulateTransaction(tx), {
     label: `simulateView(${method})`,
@@ -258,15 +260,16 @@ export async function readBulwarkAsset(server, deployment, assetScVal, oracleId 
 }
 
 export async function submitContractCall(server, deployment, keypair, contractId, method, ...args) {
-  const account = await withRetry(() => server.getAccount(keypair.publicKey()), {
-    label: "getAccount",
-  });
+  const [account, chainNowS] = await Promise.all([
+    withRetry(() => server.getAccount(keypair.publicKey()), { label: "getAccount" }),
+    getChainNowS(server),
+  ]);
   const tx = new TransactionBuilder(account, {
     fee: "1000000",
     networkPassphrase: deployment.networkPassphrase || Networks.TESTNET,
+    timebounds: { minTime: 0, maxTime: chainNowS + 120 },
   })
     .addOperation(new Contract(contractId).call(method, ...args))
-    .setTimeout(60)
     .build();
 
   const prepared = await withRetry(() => server.prepareTransaction(tx), {
@@ -299,7 +302,7 @@ export async function runChaosAction(action, arg, targetAsset = "BTCDEMO") {
   };
 
   let price14;
-  let timestampS = Math.floor(Date.now() / 1000);
+  let timestampS = await getChainNowS(server);
   let txHash;
 
   if (action === "set") {
@@ -351,7 +354,7 @@ export async function runChaosAction(action, arg, targetAsset = "BTCDEMO") {
     );
   } else if (action === "stale") {
     price14 = await readBasePrice();
-    timestampS = Math.floor(Date.now() / 1000) - 3600; // 1 hour old (> 900s max_age_s)
+    timestampS = (await getChainNowS(server)) - 3600; // 1 hour old (> 900s max_age_s)
     txHash = await submitContractCall(
       server,
       deployment,

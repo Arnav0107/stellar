@@ -11,7 +11,10 @@ Consolidated project status through **Step 5** (updated `2026-12-25`).
   - Private Blend v2 testnet stack: Pool A (`BulwarkDemoA`, bound to `chaos_feed`) and Pool B (`BulwarkDemoB`, bound to **Oracle v1**).
   - Replay & keeper suite: S1–S4 scripts, `replay/liveOracleCheck.mjs`, `replay/summary.mjs`, `scripts/demo.sh`, `scripts/deploy-step5.mjs`, `keeper/readBulwark.mjs`, `keeper/chaos.mjs`, `keeper/server.mjs`, `keeper/autodefend.mjs`.
   - Dashboard (`app/`): Oracle tab (`BTC`, `BTCDEMO`, `XLM`, `REDTEST`), Exploit Replay tab (Pool A vs B · v1), Shield tab (Pool B · v1).
-- **Verified in this environment (`2026-12-25`):**
+- **Verified in this environment (`2026-12-26`):**
+  - `node --test replay/*.test.mjs`: **35 passed; 0 failed** (including `getChainNowS`).
+  - Five consecutive clean-env `bash scripts/demo.sh` runs (`env -i HOME=... PATH=/usr/local/bin:/usr/bin:/bin`, no preset `NODE_OPTIONS`): **5/5 exit `0`** (`412s`, `401s`, `410s`, `442s`, `421s`). Run 4 fired 1 real `[retry] pool.loadOracle attempt 1/5 failed (fetch failed); retrying in 663ms...` and recovered cleanly.
+- **Verified previously (`2026-12-25`):**
   - `cd contracts && cargo test`: **44 passed; 0 failed** (`bulwark_oracle` 19, `chaos_feed` 1, `shield_account` 21, `shield_factory` 3).
   - `node --test replay/*.test.mjs`: **34 passed; 0 failed**.
   - `cd app && npm run build`: **passed** (`tsc --noEmit && vite build`).
@@ -21,7 +24,6 @@ Consolidated project status through **Step 5** (updated `2026-12-25`).
   - `stellar contract build` (`soroban-sdk v30.1.0` build script requires `stellar-cli v30.0.0+`).
   - On-chain deployment of Oracle v2 (`scripts/deploy-step5.mjs`).
   - Live `readBulwark.mjs BTC`, live `BTCDEMO` spike/reset transactions, and live Soroban RPC gas/footprint simulation for `lastprice(BTCDEMO)`.
-  - Three consecutive `bash scripts/demo.sh` runs.
   - Visual browser screenshots of the dashboard (`app/`).
 
 ## Deployed Testnet Addresses (`deployments/testnet.json`)
@@ -96,6 +98,12 @@ Consolidated project status through **Step 5** (updated `2026-12-25`).
 - **Deployment design decision:** extracted deployed Oracle v1's WASM spec via RPC; confirmed **no upgrade method exists** (`update_current_contract_wasm` absent) and adding fields to `SourceCfg` would break decoding of stored v1 configs. Therefore **Oracle v2 must be deployed as a new instance**, leaving Pools A & B and Oracle v1 untouched.
 - **Live `XLM` source list decision:** removed `chaos_feed` from Oracle v2's `XLM` config (`Reflector + RedStone` only) because `BTCDEMO` now serves as the dedicated live attack demo asset. `XLM` may legitimately show `RED`/stale when RedStone is quiet > 2h.
 - **Public Chainlink feed IDs:** only `BTC/USD` was verified and configured; no ETH/USD or XLM/USD IDs were invented.
+
+### Retry Hardening & Clock-Skew Fix (`2026-12-26`)
+- Shared `replay/retry.mjs` (re-exported by `replay/lib.mjs` and `keeper/lib.mjs`) adds `withRetry` (5 attempts, 1 s exponential backoff + jitter on network/timeout/HTTP 429/5xx only; never retries contract/simulation/failed-tx errors), `pollTransaction`, `sendAndConfirmSorobanTx` (hash + sequence lookup before any resend), and `getChainNowS` (15 s cached `latestLedgerCloseTime` via `getHealth()`/`getLatestLedger()`).
+- Diagnosed `tx_too_late` root cause on restart: host UTC clock was 5 h 30 m behind Stellar Testnet (`latestLedgerCloseTime`). Anchoring `timebounds.maxTime = chainNowS + 120` and feed freshness checks to `getChainNowS(server)` eliminated the issue completely.
+- `scripts/demo.sh` exports `NODE_OPTIONS` and nvm/cargo `PATH`, supports `--only S1,S2,S3,S4`, clears stale result JSONs for selected scenarios, prints per-scenario timing and retry counts, refreshes feeds + retries a failing scenario once, and enforces fresh-result checks via `summary.mjs --min-time`.
+- Five consecutive clean-env runs all exited `0`: Run 1 (`412s`, 0 retries), Run 2 (`401s`, 0 retries), Run 3 (`410s`, 0 retries), Run 4 (`442s`, 1 RPC retry on `pool.loadOracle` `fetch failed`), Run 5 (`421s`, 0 retries).
 
 ## Known Limitations
 

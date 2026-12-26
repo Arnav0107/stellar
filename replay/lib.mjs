@@ -21,6 +21,7 @@ import {
   PositionsEstimate,
 } from "@blend-capital/blend-sdk";
 import {
+  getChainNowS,
   getRetryCount,
   isRetryableError,
   pollTransaction,
@@ -30,6 +31,7 @@ import {
 } from "./retry.mjs";
 
 export {
+  getChainNowS,
   getRetryCount,
   isRetryableError,
   pollTransaction,
@@ -149,7 +151,7 @@ export async function simulateView(server, pubkey, contractId, method, ...args) 
     networkPassphrase: Networks.TESTNET,
   })
     .addOperation(new Contract(contractId).call(method, ...args))
-    .setTimeout(30)
+    .setTimeout(0)
     .build();
   const sim = await withRetry(() => server.simulateTransaction(tx), {
     label: `simulateView(${method})`,
@@ -170,7 +172,7 @@ export async function simulateOp(server, pubkey, opXdrBase64, passphrase = Netwo
     networkPassphrase: passphrase,
   })
     .addOperation(xdr.Operation.fromXDR(opXdrBase64, "base64"))
-    .setTimeout(30)
+    .setTimeout(0)
     .build();
   return withRetry(() => server.simulateTransaction(tx), { label: "simulateOp" });
 }
@@ -183,15 +185,16 @@ export async function submitOp(server, deployment, keypair, opXdrBase64, parser 
   const passphrase = deployment.networkPassphrase || Networks.TESTNET;
   const op = xdr.Operation.fromXDR(opXdrBase64, "base64");
 
-  const account = await withRetry(() => server.getAccount(keypair.publicKey()), {
-    label: "getAccount",
-  });
+  const [account, chainNowS] = await Promise.all([
+    withRetry(() => server.getAccount(keypair.publicKey()), { label: "getAccount" }),
+    getChainNowS(server),
+  ]);
   const tx = new TransactionBuilder(account, {
     fee: "2000000",
     networkPassphrase: passphrase,
+    timebounds: { minTime: 0, maxTime: chainNowS + 120 },
   })
     .addOperation(op)
-    .setTimeout(60)
     .build();
 
   const sim = await withRetry(() => server.simulateTransaction(tx), {
@@ -269,7 +272,7 @@ export async function resetAllMockFeeds(server, deployment, adminKp, log = conso
     { name: "refFeed2", id: deployment.contracts.refFeed2 },
   ];
   const pubkey = adminKp.publicKey();
-  const nowS = Math.floor(Date.now() / 1000);
+  const nowS = await getChainNowS(server);
   const txs = [];
   let skipped = 0;
 
@@ -439,15 +442,19 @@ export function writeResultJson(filename, data) {
 }
 
 export async function sendClassicOp(horizon, keypair, op, passphrase = Networks.TESTNET) {
-  const account = await withRetry(() => horizon.loadAccount(keypair.publicKey()), {
-    label: "horizon.loadAccount",
-  });
+  const [account, latest] = await Promise.all([
+    withRetry(() => horizon.loadAccount(keypair.publicKey()), { label: "horizon.loadAccount" }),
+    withRetry(() => horizon.ledgers().order("desc").limit(1).call(), { label: "horizon.ledgers" }),
+  ]);
+  const closedAt = latest?.records?.[0]?.closed_at
+    ? Math.floor(Date.parse(latest.records[0].closed_at) / 1000)
+    : Math.floor(Date.now() / 1000);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
     networkPassphrase: passphrase,
+    timebounds: { minTime: 0, maxTime: closedAt + 120 },
   })
     .addOperation(op)
-    .setTimeout(60)
     .build();
   tx.sign(keypair);
   const expectedHash = tx.hash().toString("hex");
