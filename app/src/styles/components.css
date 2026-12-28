@@ -842,41 +842,39 @@
   transition: transform 80ms linear;
 }
 
-/* Poster Showcase Strip with oversized wordmark overlay */
+/* Poster Showcase Strip — crisp, slightly shrunk, all 4 cards 100% unclipped */
 .crz-poster-wrap {
   position: relative;
   overflow: hidden;
-  padding: 0 var(--margin) var(--sp-lg);
+  padding: 0 var(--margin) var(--sp-md);
 }
 
 .crz-poster-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--gutter);
+  gap: clamp(12px, 1.4vw, 20px);
+  max-width: 1320px;
+  margin: 0 auto;
   position: relative;
   z-index: 1;
 }
 
 @media (min-width: 1024px) {
   .crz-gallery-stagger {
-    width: 112%;
+    width: 100%;
     align-items: start;
-    will-change: transform;
   }
   .crz-poster-pos-0 {
-    margin-top: 28px;
+    margin-top: 16px;
   }
   .crz-poster-pos-1 {
     margin-top: 0;
   }
-  .crz-poster-pos-1 .crz-poster-art {
-    aspect-ratio: 400 / 292;
-  }
   .crz-poster-pos-2 {
-    margin-top: 42px;
+    margin-top: 24px;
   }
   .crz-poster-pos-3 {
-    margin-top: 14px;
+    margin-top: 8px;
   }
 }
 
@@ -913,7 +911,7 @@
 }
 
 .crz-poster-info {
-  padding: 14px;
+  padding: 12px 13px;
 }
 
 .crz-poster-top {
@@ -921,45 +919,43 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--muted);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .crz-poster-verdict {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 9.5px;
   color: #000000;
   font-weight: 700;
 }
 
 .crz-poster-info h3 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
   font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.08;
+  line-height: 1.1;
 }
 
 .crz-poster-info p {
-  margin: 5px 0 0;
-  font-size: 13px;
+  margin: 4px 0 0;
+  font-size: 12.5px;
   color: var(--muted);
 }
 
 .crz-showcase-overlay {
   position: relative;
-  margin-top: -0.14em;
-  left: -2vw;
-  right: -2vw;
+  margin-top: 10px;
   z-index: 0;
   pointer-events: none;
-  font-size: clamp(64px, 14.5vw, 210px);
+  font-size: clamp(54px, 12vw, 172px);
   font-weight: 700;
   letter-spacing: -0.06em;
-  line-height: 0.84;
+  line-height: 0.86;
   color: transparent;
-  -webkit-text-stroke: 1.5px #d4d4d4;
+  -webkit-text-stroke: 1.5px #dcdcdc;
   white-space: nowrap;
   text-align: center;
   user-select: none;

@@ -291,20 +291,26 @@ export function LandingPage() {
             }
           }
 
-          // Image 2 signature: staggered gallery horizontal scrub drift + progress bar
+          // Gentle vertical scroll-linked depth drift — keeps all 4 cards 100% unclipped inside the viewport
           if (galleryTrackRef.current && window.innerWidth >= 1024) {
-            gsap.to(galleryTrackRef.current, {
-              xPercent: -10,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".crz-work-section",
-                start: "top 65%",
-                end: "bottom 15%",
-                scrub: 0.65,
-                onUpdate: (self) => {
-                  setGalleryProgress(Math.max(0.25, Math.min(1, 0.25 + self.progress * 0.75)));
+            const cards = galleryTrackRef.current.querySelectorAll(".crz-poster-card");
+            cards.forEach((card, idx) => {
+              gsap.to(card, {
+                y: idx % 2 === 0 ? -12 : 12,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: ".crz-work-section",
+                  start: "top 75%",
+                  end: "bottom 20%",
+                  scrub: 0.6,
+                  onUpdate:
+                    idx === 0
+                      ? (self) => {
+                          setGalleryProgress(Math.max(0.25, Math.min(1, 0.25 + self.progress * 0.75)));
+                        }
+                      : undefined,
                 },
-              },
+              });
             });
           }
 
