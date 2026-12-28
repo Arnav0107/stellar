@@ -106,6 +106,7 @@
 .crz-inline-link {
   text-decoration: underline;
   text-underline-offset: 3px;
+  white-space: nowrap;
 }
 
 /* Legacy button classes restyled to crisp Swiss paper/ink */
@@ -711,11 +712,67 @@
   will-change: transform, opacity;
 }
 
-/* Band 2: Asymmetric Featured Replay + Poster Grid */
+/* Band 2 (Image 1 signature): Floated Live Frame + Word-by-Word Scrub Paragraph */
+.crz-studio-section {
+  padding: clamp(64px, 7.5vw, 128px) 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.crz-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.72fr);
+  gap: var(--sp-md);
+  align-items: start;
+}
+
+.crz-studio-label {
+  padding-top: 8px;
+}
+
+.crz-underline-tag {
+  display: inline-block;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #000000;
+}
+
+.crz-studio-copy {
+  min-width: 0;
+}
+
+.crz-studio-float {
+  float: left;
+  width: clamp(148px, 16vw, 240px);
+  aspect-ratio: 400 / 260;
+  margin: 0.14em 24px 10px 0;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  will-change: clip-path, transform;
+}
+
+.crz-studio-paragraph {
+  margin: 0;
+  font-size: clamp(24px, 2.85vw, 44px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+  color: #000000;
+}
+
+.crz-scrub-word {
+  display: inline;
+  will-change: opacity;
+}
+
+/* Band 3 (Image 2 signature): Asymmetric Active Scenario Spotlight + Staggered Gallery */
 .crz-work-section {
   padding-top: var(--sp-lg);
   border-bottom: 1px solid var(--line);
   scroll-margin-top: 90px;
+  overflow-x: clip;
 }
 
 .crz-featured-row {
@@ -763,9 +820,26 @@
 .crz-featured-link-row {
   margin-top: 28px;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
   padding-top: 16px;
-  border-top: 1px solid var(--line);
+}
+
+.crz-gallery-progress {
+  width: min(260px, 100%);
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.crz-gallery-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  transform-origin: left center;
+  transition: transform 80ms linear;
 }
 
 /* Poster Showcase Strip with oversized wordmark overlay */
@@ -781,6 +855,33 @@
   gap: var(--gutter);
   position: relative;
   z-index: 1;
+}
+
+@media (min-width: 1024px) {
+  .crz-gallery-stagger {
+    width: 112%;
+    align-items: start;
+    will-change: transform;
+  }
+  .crz-poster-pos-0 {
+    margin-top: 28px;
+  }
+  .crz-poster-pos-1 {
+    margin-top: 0;
+  }
+  .crz-poster-pos-1 .crz-poster-art {
+    aspect-ratio: 400 / 292;
+  }
+  .crz-poster-pos-2 {
+    margin-top: 42px;
+  }
+  .crz-poster-pos-3 {
+    margin-top: 14px;
+  }
+}
+
+.crz-poster-card.is-selected {
+  border-color: #000000;
 }
 
 .crz-poster-card {
@@ -2839,6 +2940,14 @@
 }
 
 @media (max-width: 860px) {
+  .crz-studio-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .crz-studio-float {
+    width: 132px;
+    margin: 4px 16px 6px 0;
+  }
   .crz-nav-inner {
     grid-template-columns: auto auto;
     align-items: center;

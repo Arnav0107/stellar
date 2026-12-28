@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import { BUNDLED_RESULTS, BUNDLED_SHIELD } from "../bundledResults";
 import { DEPLOYMENT } from "../oracle";
@@ -149,8 +149,13 @@ export function LandingPage() {
   const heroWordRef = useRef<HTMLHeadingElement | null>(null);
   const footerWordRef = useRef<HTMLDivElement | null>(null);
   const showcaseWordRef = useRef<HTMLDivElement | null>(null);
+  const galleryTrackRef = useRef<HTMLDivElement | null>(null);
+  const studioThumbRef = useRef<HTMLDivElement | null>(null);
+  const studioTextRef = useRef<HTMLParagraphElement | null>(null);
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [galleryProgress, setGalleryProgress] = useState(0.25);
 
   const s1a = BUNDLED_RESULTS.s1A;
   const s1b = BUNDLED_RESULTS.s1B;
@@ -244,6 +249,83 @@ export function LandingPage() {
               }
             );
           }
+
+          // Image 1 signature: floated thumbnail clip-reveal + subtle scale settle
+          if (studioThumbRef.current) {
+            gsap.fromTo(
+              studioThumbRef.current,
+              { clipPath: "inset(100% 0% 0% 0%)", scale: 1.08 },
+              {
+                clipPath: "inset(0% 0% 0% 0%)",
+                scale: 1,
+                duration: 0.9,
+                ease: "power3.out",
+                scrollTrigger: {
+                  trigger: ".crz-studio-section",
+                  start: "top 78%",
+                  once: true,
+                },
+              }
+            );
+          }
+
+          // Image 1 signature: scrubbed word-by-word ink opacity reveal
+          if (studioTextRef.current) {
+            const words = studioTextRef.current.querySelectorAll(".crz-scrub-word");
+            if (words.length > 0) {
+              gsap.fromTo(
+                words,
+                { opacity: 0.16 },
+                {
+                  opacity: 1,
+                  stagger: 0.04,
+                  ease: "none",
+                  scrollTrigger: {
+                    trigger: ".crz-studio-section",
+                    start: "top 78%",
+                    end: "bottom 58%",
+                    scrub: 0.55,
+                  },
+                }
+              );
+            }
+          }
+
+          // Image 2 signature: staggered gallery horizontal scrub drift + progress bar
+          if (galleryTrackRef.current && window.innerWidth >= 1024) {
+            gsap.to(galleryTrackRef.current, {
+              xPercent: -10,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".crz-work-section",
+                start: "top 65%",
+                end: "bottom 15%",
+                scrub: 0.65,
+                onUpdate: (self) => {
+                  setGalleryProgress(Math.max(0.25, Math.min(1, 0.25 + self.progress * 0.75)));
+                },
+              },
+            });
+          }
+
+          // Staggered vertical reveal on each gallery poster card
+          gsap.fromTo(
+            ".crz-poster-card",
+            { y: 36, clipPath: "inset(14% 0% 0% 0%)" },
+            {
+              y: 0,
+              clipPath: "inset(0% 0% 0% 0%)",
+              duration: 0.75,
+              stagger: 0.09,
+              ease: "power3.out",
+              clearProps: "transform,clipPath",
+              scrollTrigger: {
+                trigger: ".crz-poster-wrap",
+                start: "top 82%",
+                once: true,
+              },
+            }
+          );
 
           gsap.fromTo(
             ".crz-pillar",
@@ -393,32 +475,49 @@ export function LandingPage() {
     {
       code: "S1" as const,
       title: "Over-borrow spike",
-      meta: `${s1a ? fmtUsd(s1a.bobUsdcReceived) : "$939k"} drained vs blocked`,
+      cat: "YieldBlox replay",
+      meta: "Pool A vs Pool B · ×100 thin-feed spike · Testnet",
+      desc: "One manipulated thin-market USTRY print drained over $10M on YieldBlox. On testnet, Stock Pool A lends $939k against $13.7k collateral while Bulwark Pool B rejects the outlier and blocks the oversized borrow.",
+      stat: `${s1a ? fmtUsd(s1a.bobUsdcReceived) : "$939k"} drained vs blocked`,
       verdict: s1b?.verdict ?? "ATTACK BLOCKED",
       href: "#/app?tab=replay",
     },
     {
       code: "S2" as const,
       title: "Wrongful liquidation",
-      meta: "−45% fake drop rejected",
+      cat: "Flash-crash filter",
+      meta: "Pool A vs Pool B · −45% synthetic drop · Testnet",
+      desc: "A single thin-market feed prints −45% while deeper feeds stay flat. Stock Pool A opens a liquidation auction against Alice (HF 0.9735); Bulwark drops the outlier and keeps Alice safe (HF 1.7700).",
+      stat: "−45% fake drop rejected",
       verdict: s2b?.verdict ?? "ALICE SAFE",
       href: "#/app?tab=replay",
     },
     {
       code: "S3" as const,
       title: "Source blackout",
-      meta: "Quorum lost → fail-closed",
+      cat: "Fail-closed quorum",
+      meta: "Pool B · Reference feeds cleared · Testnet",
+      desc: "When backup feeds go dark or stale and fewer than two sources agree, Bulwark refuses to guess. It shifts to RED, returns None, and halts risky borrows cleanly until quorum returns.",
+      stat: "Quorum lost → fail-closed",
       verdict: "RED · None",
       href: "#/app?tab=replay",
     },
     {
       code: "S4" as const,
       title: "Honest crash shield",
-      meta: s4 ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)}` : "HF 1.275 → 1.600",
+      cat: "Auto-repay defense",
+      meta: "ShieldFactory · 24h spend cap · Pool B",
+      desc: "During a genuine consensus crash, a permissionless keeper calls defend() on the user's Shield smart account to repay debt strictly within a rolling 24-hour cap, lifting HF 1.2750 → 1.6000.",
+      stat: s4 ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)}` : "HF 1.275 → 1.600",
       verdict: s4?.verdict ?? "DEFENDED",
       href: "#/app?tab=shield",
     },
   ];
+  const activePoster = posters[activeIdx] ?? posters[0];
+  const studioWords =
+    "We built Bulwark to stop one bad print from emptying a lending pool. It cross-checks Reflector, RedStone, and Chainlink into one conservative median, fails closed when quorum breaks, and pairs every user position with a capped auto-repay shield for honest crashes.".split(
+      " "
+    );
 
   const pillars = [
     {
@@ -517,43 +616,89 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 2. Asymmetric Featured Case Study + Poster Strip with Parallax Wordmark */}
+        {/* 2. Signature CRZ Studio Statement: Floated Live Preview + Word-by-Word Scrub Reveal */}
+        <section className="crz-studio-section" aria-label="About Bulwark">
+          <div className="crz-container crz-studio-grid">
+            <div className="crz-studio-label">
+              <span className="crz-underline-tag">Bulwark</span>
+            </div>
+
+            <div className="crz-studio-copy">
+              <div ref={studioThumbRef} className="crz-studio-float">
+                <ScenarioArtwork code={activePoster.code} />
+              </div>
+              <p ref={studioTextRef} className="crz-studio-paragraph">
+                {studioWords.map((word, idx) => (
+                  <span key={`${word}-${idx}`} className="crz-scrub-word">
+                    {word}{" "}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Asymmetric Active Scenario Spotlight + Staggered Horizontal Scroll Gallery */}
         <section id="work" className="crz-work-section" aria-labelledby="work-heading">
           <div className="crz-container">
             <div className="crz-featured-row">
-              <div className="crz-featured-meta">
-                <div className="crz-meta-strong">Selected replay</div>
-                <div className="crz-meta-muted">
-                  Over-borrow simulation · Pool A vs Pool B · YieldBlox-style
-                  ×100 thin-feed spike · Stellar Testnet
-                </div>
-              </div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`meta-${activePoster.code}`}
+                  className="crz-featured-meta"
+                  initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                  transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                >
+                  <div className="crz-meta-strong">{activePoster.cat}</div>
+                  <div className="crz-meta-muted">{activePoster.meta}</div>
+                </motion.div>
+              </AnimatePresence>
+
               <div className="crz-featured-body">
-                <h2 id="work-heading" className="crz-featured-title">
-                  February 2026 YieldBlox incident
-                </h2>
-                <p className="crz-featured-desc">
-                  One manipulated thin-market USTRY print drained over $10M. We
-                  replay the exact same attack against an unprotected Blend v2
-                  pool and an identical pool guarded by Bulwark — source{" "}
-                  <a href={YIELDBLOX_URL} target="_blank" rel="noreferrer" className="crz-inline-link">
-                    YieldBlox-10M-PoC ↗
-                  </a>
-                  .
-                </p>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`body-${activePoster.code}`}
+                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+                  >
+                    <h2 id="work-heading" className="crz-featured-title">
+                      {activePoster.title}
+                    </h2>
+                    <p className="crz-featured-desc">
+                      {activePoster.desc}{" "}
+                      <a href={YIELDBLOX_URL} target="_blank" rel="noreferrer" className="crz-inline-link">
+                        YieldBlox-10M-PoC ↗
+                      </a>
+                    </p>
+                  </motion.div>
+                </AnimatePresence>
+
                 <div className="crz-featured-link-row">
                   <a href="#/app?tab=replay" className="crz-underline-link">
                     All scenarios <ArrowRight size={14} aria-hidden="true" />
                   </a>
+                  <div className="crz-gallery-progress" aria-hidden="true">
+                    <span style={{ transform: `scaleX(${galleryProgress})` }} />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="crz-poster-wrap">
-            <div className="crz-poster-grid">
-              {posters.map((p) => (
-                <a key={p.code} href={p.href} className="crz-poster-card">
+            <div ref={galleryTrackRef} className="crz-poster-grid crz-gallery-stagger">
+              {posters.map((p, idx) => (
+                <a
+                  key={p.code}
+                  href={p.href}
+                  className={`crz-poster-card crz-poster-pos-${idx} ${activeIdx === idx ? "is-selected" : ""}`}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onFocus={() => setActiveIdx(idx)}
+                >
                   <div className="crz-poster-art">
                     <ScenarioArtwork code={p.code} />
                   </div>
@@ -563,7 +708,7 @@ export function LandingPage() {
                       <span className="crz-poster-verdict">{p.verdict}</span>
                     </div>
                     <h3>{p.title}</h3>
-                    <p>{p.meta}</p>
+                    <p>{p.stat}</p>
                   </div>
                 </a>
               ))}
