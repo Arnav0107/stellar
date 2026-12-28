@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import {
-  AlertTriangle,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Copy,
-  Layers,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import { BUNDLED_RESULTS, BUNDLED_SHIELD } from "../bundledResults";
 import { DEPLOYMENT } from "../oracle";
 import { ReplayResultJson, getExtendedDeployment } from "../replay";
@@ -61,30 +53,101 @@ function CopyButton({ value, label }: { value: string; label?: string }) {
   return (
     <button
       type="button"
-      className="copy-btn"
+      className="crz-copy-btn"
       onClick={onCopy}
       aria-label={label ? `Copy ${label}` : "Copy to clipboard"}
-      title={copied ? "Copied!" : "Copy"}
     >
-      {copied ? <Check size={14} /> : <Copy size={14} />}
+      {copied ? <Check size={12} /> : <Copy size={12} />}
       <span>{copied ? "Copied" : "Copy"}</span>
     </button>
   );
 }
 
+function ScenarioArtwork({ code }: { code: "S1" | "S2" | "S3" | "S4" }) {
+  if (code === "S1") {
+    return (
+      <svg viewBox="0 0 400 260" className="poster-svg" aria-hidden="true">
+        <rect width="400" height="260" fill="#111111" />
+        <g stroke="rgba(255,255,255,0.12)" strokeWidth="1">
+          <line x1="0" y1="65" x2="400" y2="65" />
+          <line x1="0" y1="130" x2="400" y2="130" />
+          <line x1="0" y1="195" x2="400" y2="195" />
+        </g>
+        <polyline
+          points="0,205 110,205 145,205 170,38 195,205 400,205"
+          fill="none"
+          stroke="#b3361d"
+          strokeWidth="3"
+        />
+        <line x1="0" y1="205" x2="400" y2="205" stroke="#ffffff" strokeWidth="2" strokeDasharray="6 6" />
+        <circle cx="170" cy="38" r="6" fill="#b3361d" />
+        <text x="184" y="42" fill="#ffffff" fontSize="11" fontFamily="Space Mono, monospace">×100 outlier</text>
+        <text x="20" y="232" fill="#a2a2a2" fontSize="11" fontFamily="Space Mono, monospace">Bulwark median holds $1.06</text>
+      </svg>
+    );
+  }
+  if (code === "S2") {
+    return (
+      <svg viewBox="0 0 400 260" className="poster-svg" aria-hidden="true">
+        <rect width="400" height="260" fill="#ededeb" />
+        <rect x="0" y="92" width="400" height="58" fill="#0f7a3d" fillOpacity="0.14" />
+        <line x1="0" y1="92" x2="400" y2="92" stroke="#0f7a3d" strokeWidth="1" strokeDasharray="5 5" />
+        <line x1="0" y1="150" x2="400" y2="150" stroke="#0f7a3d" strokeWidth="1" strokeDasharray="5 5" />
+        <line x1="0" y1="121" x2="400" y2="121" stroke="#000000" strokeWidth="2" />
+        <polyline
+          points="0,121 155,121 185,222 215,121 400,121"
+          fill="none"
+          stroke="#b3361d"
+          strokeWidth="3"
+        />
+        <circle cx="185" cy="222" r="5" fill="#b3361d" />
+        <text x="198" y="226" fill="#000000" fontSize="11" fontFamily="Space Mono, monospace">−45% fake drop</text>
+        <text x="20" y="34" fill="#595959" fontSize="11" fontFamily="Space Mono, monospace">Safe band ±3%</text>
+      </svg>
+    );
+  }
+  if (code === "S3") {
+    return (
+      <svg viewBox="0 0 400 260" className="poster-svg" aria-hidden="true">
+        <rect width="400" height="260" fill="#1b1b1a" />
+        <line x1="40" y1="40" x2="360" y2="220" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+        <line x1="360" y1="40" x2="40" y2="220" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+        <rect x="120" y="88" width="160" height="84" fill="none" stroke="#ffffff" strokeWidth="2" />
+        <text x="200" y="126" textAnchor="middle" fill="#ffffff" fontSize="18" fontFamily="Space Mono, monospace">None</text>
+        <text x="200" y="148" textAnchor="middle" fill="#a2a2a2" fontSize="10" fontFamily="Space Mono, monospace">FAIL-CLOSED / RED</text>
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 400 260" className="poster-svg" aria-hidden="true">
+      <rect width="400" height="260" fill="#f5f5f3" />
+      <rect x="28" y="170" width="52" height="58" fill="#000000" />
+      <rect x="108" y="142" width="52" height="86" fill="#000000" />
+      <rect x="188" y="114" width="52" height="114" fill="#b3361d" />
+      <rect x="268" y="74" width="52" height="154" fill="#0f7a3d" />
+      <line x1="20" y1="128" x2="380" y2="128" stroke="#000000" strokeDasharray="4 4" strokeWidth="1" />
+      <text x="268" y="60" fill="#0f7a3d" fontSize="11" fontFamily="Space Mono, monospace">HF 1.60</text>
+      <text x="188" y="102" fill="#b3361d" fontSize="11" fontFamily="Space Mono, monospace">1.27</text>
+      <text x="28" y="34" fill="#595959" fontSize="11" fontFamily="Space Mono, monospace">24h spend cap</text>
+    </svg>
+  );
+}
+
 const PARTNERS = [
-  "STELLAR",
-  "BLEND",
-  "REFLECTOR",
-  "REDSTONE",
-  "CHAINLINK",
+  "Stellar",
+  "Blend",
+  "Reflector",
+  "RedStone",
+  "Chainlink",
 ] as const;
 
 export function LandingPage() {
   const reducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroWordRef = useRef<HTMLHeadingElement | null>(null);
+  const showcaseWordRef = useRef<HTMLDivElement | null>(null);
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
+  const [scrollPct, setScrollPct] = useState(0);
 
   const s1a = BUNDLED_RESULTS.s1A;
   const s1b = BUNDLED_RESULTS.s1B;
@@ -95,7 +158,17 @@ export function LandingPage() {
   const ext = getExtendedDeployment();
   const hasV2 = Boolean(DEPLOYMENT.contracts.bulwarkOracleV2);
 
-  // Lazy-load Lenis (smooth scroll) & GSAP + ScrollTrigger ONLY on landing route
+  useEffect(() => {
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(max > 0 ? Math.min(100, Math.round((window.scrollY / max) * 100)) : 0);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Lazy-load Lenis + GSAP ScrollTrigger on landing route only
   useEffect(() => {
     if (reducedMotion) return;
 
@@ -117,7 +190,7 @@ export function LandingPage() {
         gsap.registerPlugin(ScrollTrigger);
 
         const lenis = new Lenis({
-          duration: 1.05,
+          duration: 1.0,
           easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           smoothWheel: true,
         });
@@ -140,11 +213,11 @@ export function LandingPage() {
         const ctx = gsap.context(() => {
           if (heroWordRef.current) {
             gsap.to(heroWordRef.current, {
-              yPercent: 22,
-              opacity: 0.25,
+              yPercent: 18,
+              opacity: 0.35,
               ease: "none",
               scrollTrigger: {
-                trigger: ".land-hero",
+                trigger: ".crz-hero",
                 start: "top top",
                 end: "bottom top",
                 scrub: 0.4,
@@ -152,9 +225,26 @@ export function LandingPage() {
             });
           }
 
+          if (showcaseWordRef.current) {
+            gsap.fromTo(
+              showcaseWordRef.current,
+              { xPercent: -6 },
+              {
+                xPercent: 6,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: ".crz-poster-wrap",
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: 0.6,
+                },
+              }
+            );
+          }
+
           gsap.fromTo(
-            ".scenario-card",
-            { y: 28, opacity: 0 },
+            ".crz-pillar",
+            { y: 24, opacity: 0 },
             {
               y: 0,
               opacity: 1,
@@ -163,26 +253,8 @@ export function LandingPage() {
               ease: "power3.out",
               clearProps: "transform",
               scrollTrigger: {
-                trigger: ".scenario-grid",
+                trigger: ".crz-pillars",
                 start: "top 82%",
-                once: true,
-              },
-            }
-          );
-
-          gsap.fromTo(
-            ".value-card",
-            { y: 22, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.07,
-              ease: "power3.out",
-              clearProps: "transform",
-              scrollTrigger: {
-                trigger: ".value-grid",
-                start: "top 84%",
                 once: true,
               },
             }
@@ -200,7 +272,7 @@ export function LandingPage() {
 
         revertGsap = () => ctx.revert();
       } catch {
-        // Progressive enhancement: content remains completely visible if chunks fail
+        // Content remains visible without JS animation
       }
     })();
 
@@ -230,23 +302,19 @@ export function LandingPage() {
   const proofItems = [
     s4Tx && {
       code: "S4",
-      title: "Shield defend repaid debt within 24h cap",
-      detail: s4
-        ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)} · repaid ${fmtUsd(s4.repaid)}`
-        : "Defended honest crash",
+      title: "Shield defend repaid debt inside 24h spend cap",
+      detail: s4 ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)} · repaid ${fmtUsd(s4.repaid)}` : "Defended",
       txHash: s4Tx.txHash!,
       url: s4Tx.explorerUrl!,
       tone: "green",
-      ts: s4?.ranAt ?? "",
     },
     s3bTx && {
       code: "S3",
-      title: "Pool B failed closed on source blackout",
-      detail: `RED · lastprice = None · ${s3b?.verdict ?? "BLOCKED: NO SECOND SOURCE"}`,
+      title: "Pool B failed closed on reference blackout",
+      detail: `RED · lastprice = None · ${s3b?.verdict ?? "BLOCKED"}`,
       txHash: s3bTx.txHash!,
       url: s3bTx.explorerUrl!,
       tone: "green",
-      ts: s3b?.ranAt ?? "",
     },
     s2bTx && {
       code: "S2B",
@@ -255,392 +323,275 @@ export function LandingPage() {
       txHash: s2bTx.txHash!,
       url: s2bTx.explorerUrl!,
       tone: "green",
-      ts: s2b?.ranAt ?? "",
     },
     s2aTx && {
       code: "S2A",
       title: "Stock Pool A opened auction on fake −45% crash",
-      detail: `HF ${fmtHf(s2a?.initialHealthFactor)} → ${fmtHf(s2a?.afterDropHealthFactor)} · ${s2a?.verdict ?? "ALICE LIQUIDATABLE"}`,
+      detail: `HF ${fmtHf(s2a?.initialHealthFactor)} → ${fmtHf(s2a?.afterDropHealthFactor)}`,
       txHash: s2aTx.txHash!,
       url: s2aTx.explorerUrl!,
       tone: "red",
-      ts: s2a?.ranAt ?? "",
     },
     s1bTx && {
       code: "S1B",
       title: "Pool B blocked ×100 over-borrow; normal borrow passed",
-      detail: `${s1b?.verdict ?? "ATTACK BLOCKED"} · legit ${fmtUsd(s1b?.bobUsdcReceived)} OK`,
+      detail: `${s1b?.verdict ?? "ATTACK BLOCKED"} · legit ${fmtUsd(s1b?.bobUsdcReceived)}`,
       txHash: s1bTx.txHash!,
       url: s1bTx.explorerUrl!,
       tone: "green",
-      ts: s1b?.ranAt ?? "",
     },
     s1aTx && {
       code: "S1A",
       title: "Stock Pool A drained on single manipulated feed",
-      detail: `Borrowed ${fmtUsd(s1a?.bobUsdcReceived)} vs ${fmtUsd(s1a?.trueCollateralUsd)} real collateral`,
+      detail: `Borrowed ${fmtUsd(s1a?.bobUsdcReceived)} vs ${fmtUsd(s1a?.trueCollateralUsd)} collateral`,
       txHash: s1aTx.txHash!,
       url: s1aTx.explorerUrl!,
       tone: "red",
-      ts: s1a?.ranAt ?? "",
     },
   ].filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const commands = [
-    {
-      label: "Run end-to-end S1–S4 demo",
-      cmd: "bash scripts/demo.sh",
-    },
-    {
-      label: "Start local keeper server",
-      cmd: "node keeper/server.mjs",
-    },
-    {
-      label: "Launch dashboard locally",
-      cmd: "npm --prefix app run dev -- --host 127.0.0.1 --port 5173",
-    },
-    {
-      label: "Build & verify frontend",
-      cmd: "npm --prefix app run build",
-    },
+    { label: "End-to-end S1–S4 demo", cmd: "bash scripts/demo.sh" },
+    { label: "Local keeper server", cmd: "node keeper/server.mjs" },
+    { label: "Run dashboard locally", cmd: "npm --prefix app run dev -- --host 127.0.0.1 --port 5173" },
+    { label: "Build production bundle", cmd: "npm --prefix app run build" },
   ];
 
   const contracts = [
-    hasV2 && {
-      name: "Bulwark Oracle v2 (BTC/BTCDEMO/XLM)",
-      id: DEPLOYMENT.contracts.bulwarkOracleV2!,
-    },
-    {
-      name: "Bulwark Oracle v1 (Pool B)",
-      id: DEPLOYMENT.contracts.bulwarkOracle,
-    },
-    ext.pools?.A?.id && {
-      name: "Pool A · Stock (raw chaos_feed)",
-      id: ext.pools.A.id,
-    },
-    ext.pools?.B?.id && {
-      name: "Pool B · Protected (Oracle v1)",
-      id: ext.pools.B.id,
-    },
-    DEPLOYMENT.contracts.shieldFactory && {
-      name: "ShieldFactory",
-      id: DEPLOYMENT.contracts.shieldFactory,
-    },
-    {
-      name: "Reflector SEP-40",
-      id: DEPLOYMENT.contracts.reflector,
-    },
-    {
-      name: "RedStone Multi-feed",
-      id: DEPLOYMENT.contracts.redstoneMulti,
-    },
-    DEPLOYMENT.contracts.chainlinkProxy && {
-      name: "Chainlink Data Feeds Proxy",
-      id: DEPLOYMENT.contracts.chainlinkProxy,
-    },
+    hasV2 && { name: "Oracle v2 (BTC / BTCDEMO / XLM)", id: DEPLOYMENT.contracts.bulwarkOracleV2! },
+    { name: "Oracle v1 (Pool B)", id: DEPLOYMENT.contracts.bulwarkOracle },
+    ext.pools?.A?.id && { name: "Pool A · Stock (chaos_feed)", id: ext.pools.A.id },
+    ext.pools?.B?.id && { name: "Pool B · Protected (Oracle v1)", id: ext.pools.B.id },
+    DEPLOYMENT.contracts.shieldFactory && { name: "ShieldFactory", id: DEPLOYMENT.contracts.shieldFactory },
+    { name: "Reflector SEP-40", id: DEPLOYMENT.contracts.reflector },
+    { name: "RedStone Multi-feed", id: DEPLOYMENT.contracts.redstoneMulti },
+    DEPLOYMENT.contracts.chainlinkProxy && { name: "Chainlink Proxy", id: DEPLOYMENT.contracts.chainlinkProxy },
   ].filter((x): x is { name: string; id: string } => Boolean(x));
 
-  const scenarioCards = [
+  const posters = [
     {
-      code: "S1",
-      title: "Over-Borrow Spike",
-      sub: "YieldBlox-style ×100 thin-feed pump",
-      leftLabel: "Pool A · Stock",
-      leftVerdict: s1a?.verdict ?? "POOL DRAINED",
-      leftMetric: s1a ? fmtUsd(s1a.bobUsdcReceived) : "$939,141.68",
-      leftBad: true,
-      rightLabel: "Pool B · Bulwark",
-      rightVerdict: s1b?.verdict ?? "ATTACK BLOCKED",
-      rightMetric: s1b ? `${fmtUsd(s1b.bobUsdcReceived)} legit` : "Blocked (#1205)",
-      tab: "replay",
+      code: "S1" as const,
+      title: "Over-borrow spike",
+      meta: `${s1a ? fmtUsd(s1a.bobUsdcReceived) : "$939k"} drained vs blocked`,
+      verdict: s1b?.verdict ?? "ATTACK BLOCKED",
+      href: "#/app?tab=replay",
     },
     {
-      code: "S2",
-      title: "Wrongful Liquidation",
-      sub: "Synthetic −45% single-feed crash",
-      leftLabel: "Pool A · Stock",
-      leftVerdict: s2a?.verdict ?? "ALICE LIQUIDATABLE",
-      leftMetric: s2a ? `HF ${fmtHf(s2a.afterDropHealthFactor)}` : "HF 0.9735",
-      leftBad: true,
-      rightLabel: "Pool B · Bulwark",
-      rightVerdict: s2b?.verdict ?? "ALICE SAFE",
-      rightMetric: s2b ? `HF ${fmtHf(s2b.afterDropHealthFactor)}` : "HF 1.7700",
-      tab: "replay",
+      code: "S2" as const,
+      title: "Wrongful liquidation",
+      meta: "−45% fake drop rejected",
+      verdict: s2b?.verdict ?? "ALICE SAFE",
+      href: "#/app?tab=replay",
     },
     {
-      code: "S3",
-      title: "Oracle Blackout",
-      sub: "Reference feeds cleared — quorum lost",
-      leftLabel: "Single Feed",
-      leftVerdict: "NO QUORUM CHECK",
-      leftMetric: "Blindly trusts 1 feed",
-      leftBad: true,
-      rightLabel: "Pool B · Bulwark",
-      rightVerdict: s3b?.verdict ?? "BLOCKED: NO SECOND SOURCE",
-      rightMetric: "RED · None (halted)",
-      tab: "replay",
+      code: "S3" as const,
+      title: "Source blackout",
+      meta: "Quorum lost → fail-closed",
+      verdict: "RED · None",
+      href: "#/app?tab=replay",
     },
     {
-      code: "S4",
-      title: "Honest Crash Defense",
-      sub: "Real drop triggers 24h-capped Shield",
-      leftLabel: "Without Shield",
-      leftVerdict: "EXPOSED LOAN",
-      leftMetric: s4 ? `HF ${fmtHf(s4.hfBeforeDefend)}` : "HF 1.2750",
-      leftBad: true,
-      rightLabel: "With Shield",
-      rightVerdict: s4?.verdict ?? "DEFENDED",
-      rightMetric: s4 ? `HF ${fmtHf(s4.hfAfterDefend)}` : "HF 1.6000",
-      tab: "shield",
+      code: "S4" as const,
+      title: "Honest crash shield",
+      meta: s4 ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)}` : "HF 1.275 → 1.600",
+      verdict: s4?.verdict ?? "DEFENDED",
+      href: "#/app?tab=shield",
+    },
+  ];
+
+  const pillars = [
+    {
+      title: "Cross-check",
+      desc: "Normalizes heterogeneous Stellar feeds into one conservative SEP-40 median before any lending pool can borrow or liquidate.",
+      items: ["Reflector (14dp, s)", "RedStone (8dp, ms)", "Chainlink (18dp, s)", "Pyth excluded"],
+    },
+    {
+      title: "Fail-closed",
+      desc: "Bad prints are flagged instead of trusted. When reference feeds disappear, Bulwark returns None rather than lending on one feed.",
+      items: ["GREEN within ±1%", "AMBER within ±3%", "RED returns None", "Oldest agreeing timestamp"],
+    },
+    {
+      title: "Auto-repay",
+      desc: "Real crashes cannot be filtered out. A per-user smart account lets permissionless keepers repay debt strictly inside a daily cap.",
+      items: ["ShieldFactory registry", "Rolling 24h spend cap", "Repay-only authority", "Permissionless defend()"],
     },
   ];
 
   return (
-    <div ref={rootRef} className="land-root" id="top">
-      <a href="#land-main" className="skip-link">
+    <div ref={rootRef} className="crz-page" id="top">
+      <a href="#crz-main" className="skip-link">
         Skip to content
       </a>
 
       <TopBar mode="landing" />
 
-      <main id="land-main">
-        {/* 1. Full-bleed athletic hero */}
-        <section className="land-hero" aria-label="Bulwark overview">
-          <div className="hero-art" aria-hidden="true">
-            <div className="hero-band-grid" />
-            <div className="hero-glow" />
-            <svg
-              className="hero-shield-svg"
-              viewBox="0 0 600 680"
-              fill="none"
-            >
-              <path
-                d="M120 40H480L560 120V320C560 475 450 580 300 640C150 580 40 475 40 320V120L120 40Z"
-                stroke="rgba(59, 130, 246, 0.22)"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M168 100H432L494 162V312C494 432 412 518 300 568C188 518 106 432 106 312V162L168 100Z"
-                stroke="rgba(244, 245, 247, 0.08)"
-                strokeWidth="1"
-              />
-              <line x1="0" y1="260" x2="600" y2="260" stroke="rgba(59, 130, 246, 0.14)" strokeDasharray="6 8" />
-              <line x1="0" y1="340" x2="600" y2="340" stroke="rgba(244, 245, 247, 0.07)" />
-              <line x1="0" y1="420" x2="600" y2="420" stroke="rgba(59, 130, 246, 0.14)" strokeDasharray="6 8" />
-            </svg>
-          </div>
-
-          <div className="land-container hero-content">
-            <motion.p
-              className="hero-eyebrow"
-              initial={reducedMotion ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            >
-              STELLAR HACKS: FULL ORBIT // TESTNET LIVE // UNAUDITED
-            </motion.p>
-
-            <motion.h1
-              ref={heroWordRef}
-              className="hero-massive-word"
-              initial={reducedMotion ? false : { opacity: 0, y: 26 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-            >
-              BULWARK
-            </motion.h1>
-
-            <motion.p
-              className="hero-two-line"
-              initial={reducedMotion ? false : { opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.12, duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-            >
-              BUILT TO HOLD.
-              <br />
-              <span>PRICED TO BE TRUSTED.</span>
-            </motion.p>
-
-            <motion.div
-              className="hero-cta-row"
-              initial={reducedMotion ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.24, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Magnetic>
-                <a href="#/app?tab=replay" className="btn-primary btn-lg">
-                  <span>Watch the exploit replay</span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </a>
-              </Magnetic>
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-secondary btn-lg"
-              >
-                Read the code
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-            </motion.div>
-
-            <motion.div
-              className="hero-proof-strip"
-              initial={reducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.38, duration: 0.55 }}
-            >
-              <div className="proof-metric">
-                <strong>
-                  $<CountUp value={10} decimals={0} />M
-                </strong>
-                <span>Exploit replayed</span>
-              </div>
-              <div className="proof-metric">
-                <strong>
-                  <CountUp value={3} decimals={0} />
-                </strong>
-                <span>Real oracles</span>
-              </div>
-              <div className="proof-metric">
-                <strong>
-                  <CountUp value={4} decimals={0} />
-                </strong>
-                <span>Testnet scenarios</span>
-              </div>
-              <div className="proof-metric">
-                <strong>SEP-40</strong>
-                <span>Stellar Testnet</span>
-              </div>
-            </motion.div>
-          </div>
-        </section>
-
-        {/* 2. About: "An oracle that refuses fake prices" */}
-        <section className="land-section" aria-labelledby="about-heading">
-          <div className="land-container">
-            <div className="sec-head">
-              <span className="sec-kicker">01 // DEFENSE DOCTRINE</span>
-              <h2 id="about-heading" className="sec-title">
-                An oracle that refuses fake prices.
-              </h2>
-              <p className="sec-prose">
-                Modelled on the{" "}
-                <a href={YIELDBLOX_URL} target="_blank" rel="noreferrer">
-                  February 2026 YieldBlox incident
-                </a>
-                , where one thin-market DEX feed spiked ~100× and let an
-                attacker drain over $10M. Bulwark drops outliers before a pool
-                can lend against them — and defends users when real crashes hit.
-              </p>
-            </div>
-
-            <div className="value-grid">
-              <article className="value-card">
-                <div className="value-top">
-                  <span className="value-num">01</span>
-                  <Layers size={20} className="value-icon" aria-hidden="true" />
-                </div>
-                <h3>Cross-check</h3>
-                <p>
-                  Normalizes Reflector (14dp, s), RedStone (8dp, ms), and
-                  Chainlink (18dp, s) into one SEP-40 median. Pyth is not
-                  integrated.
+      <main id="crz-main">
+        {/* 1. Monumental Swiss Paper Hero */}
+        <section className="crz-hero" aria-label="Bulwark introduction">
+          <div className="crz-hero-grid">
+            <div className="crz-hero-top">
+              <div className="crz-hero-lead">
+                <p className="crz-hero-eyebrow">
+                  Stellar Hacks: Full Orbit · Testnet live · Unaudited
                 </p>
-              </article>
-
-              <article className="value-card">
-                <div className="value-top">
-                  <span className="value-num">02</span>
-                  <AlertTriangle size={20} className="value-icon" aria-hidden="true" />
-                </div>
-                <h3>Fail-closed tiers</h3>
-                <p>
-                  Publishes GREEN within ±1%, AMBER when outliers are excluded
-                  (±3%), and returns <code>None</code> (RED) when quorum breaks.
-                </p>
-              </article>
-
-              <article className="value-card">
-                <div className="value-top">
-                  <span className="value-num">03</span>
-                  <ShieldCheck size={20} className="value-icon" aria-hidden="true" />
-                </div>
-                <h3>24h Shield</h3>
-                <p>
-                  During an honest crash, permissionless keepers call{" "}
-                  <code>defend()</code> on a user&apos;s smart account to repay
-                  debt inside a rolling 24-hour cap.
-                </p>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Scenario cards grid S1–S4 */}
-        <section
-          id="scenarios"
-          className="land-section land-section-alt"
-          aria-labelledby="scenarios-heading"
-        >
-          <div className="land-container">
-            <div className="sec-head sec-head-split">
-              <div>
-                <span className="sec-kicker">02 // VERIFIED REPLAYS</span>
-                <h2 id="scenarios-heading" className="sec-title">
-                  Four rounds. Pool A vs Pool B.
-                </h2>
-              </div>
-              <a href="#/app?tab=replay" className="btn-secondary">
-                Open Live Replay
-                <ArrowRight size={15} aria-hidden="true" />
-              </a>
-            </div>
-
-            <div className="scenario-grid">
-              {scenarioCards.map((sc) => (
-                <a
-                  key={sc.code}
-                  href={`#/app?tab=${sc.tab}`}
-                  className="scenario-card"
+                <motion.p
+                  className="crz-hero-statement"
+                  initial={reducedMotion ? false : { opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.65, ease: [0.23, 1, 0.32, 1] }}
                 >
-                  <div className="scenario-card-top">
-                    <span className="scenario-code-lg">{sc.code}</span>
-                    <ArrowUpRight size={18} className="scenario-arrow" aria-hidden="true" />
-                  </div>
-                  <h3 className="scenario-card-title">{sc.title}</h3>
-                  <p className="scenario-card-sub">{sc.sub}</p>
+                  An oracle that refuses fake prices, and a shield that only
+                  protects.
+                </motion.p>
+              </div>
 
-                  <div className="scenario-verdicts">
-                    <div className="sv-box sv-bad">
-                      <span className="sv-label">{sc.leftLabel}</span>
-                      <span className="sv-verdict">{sc.leftVerdict}</span>
-                      <span className="sv-metric mono">{sc.leftMetric}</span>
+              <motion.div
+                className="crz-hero-actions"
+                initial={reducedMotion ? false : { opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.12, duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
+              >
+                <Magnetic>
+                  <a href="#/app?tab=replay" className="crz-split-btn crz-split-lg">
+                    <span className="crz-split-label">Watch exploit replay</span>
+                    <span className="crz-split-arrow" aria-hidden="true">
+                      <ArrowRight size={16} strokeWidth={2} />
+                    </span>
+                  </a>
+                </Magnetic>
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="crz-underline-link"
+                >
+                  Read the code <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </motion.div>
+            </div>
+
+            <div className="crz-hero-bottom">
+              <div className="crz-hero-meta-row">
+                <span className="mono crz-pct">{scrollPct}%</span>
+                <span className="crz-hero-stats-inline">
+                  <span>$<CountUp value={10} />M exploit replayed</span>
+                  <span><CountUp value={3} /> real oracles</span>
+                  <span><CountUp value={4} /> scenarios</span>
+                  <span>SEP-40</span>
+                </span>
+              </div>
+
+              <motion.h1
+                ref={heroWordRef}
+                className="crz-mega-word"
+                initial={reducedMotion ? false : { opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.72, ease: [0.23, 1, 0.32, 1] }}
+              >
+                BULWARK
+              </motion.h1>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Asymmetric Featured Case Study + Poster Strip with Parallax Wordmark */}
+        <section id="work" className="crz-work-section" aria-labelledby="work-heading">
+          <div className="crz-container">
+            <div className="crz-featured-row">
+              <div className="crz-featured-meta">
+                <div className="crz-meta-strong">Selected replay</div>
+                <div className="crz-meta-muted">
+                  Over-borrow simulation · Pool A vs Pool B · YieldBlox-style
+                  ×100 thin-feed spike · Stellar Testnet
+                </div>
+              </div>
+              <div className="crz-featured-body">
+                <h2 id="work-heading" className="crz-featured-title">
+                  February 2026 YieldBlox incident
+                </h2>
+                <p className="crz-featured-desc">
+                  One manipulated thin-market USTRY print drained over $10M. We
+                  replay the exact same attack against an unprotected Blend v2
+                  pool and an identical pool guarded by Bulwark — source{" "}
+                  <a href={YIELDBLOX_URL} target="_blank" rel="noreferrer" className="crz-inline-link">
+                    YieldBlox-10M-PoC ↗
+                  </a>
+                  .
+                </p>
+                <div className="crz-featured-link-row">
+                  <a href="#/app?tab=replay" className="crz-underline-link">
+                    All scenarios <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="crz-poster-wrap">
+            <div className="crz-poster-grid">
+              {posters.map((p) => (
+                <a key={p.code} href={p.href} className="crz-poster-card">
+                  <div className="crz-poster-art">
+                    <ScenarioArtwork code={p.code} />
+                  </div>
+                  <div className="crz-poster-info">
+                    <div className="crz-poster-top">
+                      <span className="mono">{p.code}</span>
+                      <span className="crz-poster-verdict">{p.verdict}</span>
                     </div>
-                    <div className="sv-box sv-good">
-                      <span className="sv-label">{sc.rightLabel}</span>
-                      <span className="sv-verdict">{sc.rightVerdict}</span>
-                      <span className="sv-metric mono">{sc.rightMetric}</span>
-                    </div>
+                    <h3>{p.title}</h3>
+                    <p>{p.meta}</p>
                   </div>
                 </a>
               ))}
             </div>
+            <div ref={showcaseWordRef} className="crz-showcase-overlay" aria-hidden="true">
+              BULWARK
+            </div>
           </div>
         </section>
 
-        {/* 4. Comparison Table */}
-        <section className="land-section" aria-labelledby="compare-heading">
-          <div className="land-container">
-            <div className="sec-head">
-              <span className="sec-kicker">03 // SCORECARD</span>
-              <h2 id="compare-heading" className="sec-title">
-                Stock pool vs Bulwark vs Shield.
+        {/* 3. Full-Height 3-Column Hairline Pillars (exact crz.studio architecture) */}
+        <section className="crz-pillars-section" aria-labelledby="pillars-heading">
+          <div className="crz-container crz-pillars-intro">
+            <h2 id="pillars-heading" className="crz-big-statement">
+              Every price we publish must do three things: cross-check sources,
+              fail closed on doubt, and defend real crashes.
+            </h2>
+          </div>
+
+          <div className="crz-pillars">
+            {pillars.map((col) => (
+              <article key={col.title} className="crz-pillar">
+                <div className="crz-pillar-head">
+                  <h3>{col.title}</h3>
+                  <p>{col.desc}</p>
+                </div>
+                <div className="crz-pillar-foot">
+                  <div className="crz-includes-label">Includes</div>
+                  <ul>
+                    {col.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. Hairline Scorecard Table */}
+        <section className="crz-section" aria-labelledby="score-heading">
+          <div className="crz-container">
+            <div className="crz-sec-header">
+              <span className="crz-sec-label">Scorecard</span>
+              <h2 id="score-heading" className="crz-sec-heading">
+                Pool A vs Pool B vs Shield
               </h2>
             </div>
 
-            <div className="comp-table-wrap">
-              <table className="comp-table">
+            <div className="crz-table-wrap">
+              <table className="crz-table">
                 <thead>
                   <tr>
                     <th>Scenario</th>
@@ -652,92 +603,73 @@ export function LandingPage() {
                 <tbody>
                   <tr>
                     <td data-label="Scenario">
-                      <span className="comp-code">S1</span>
-                      <span className="comp-name">Over-borrow (×100)</span>
+                      <strong>S1</strong> · Over-borrow (×100)
                     </td>
                     <td data-label="Stock Pool (Pool A)">
-                      <span className="comp-badge bad">{s1a?.verdict ?? "POOL DRAINED"}</span>
-                      <div className="comp-num mono">
-                        {s1a
-                          ? `${fmtUsd(s1a.bobUsdcReceived)} borrowed @ ${fmtUsd(s1a.oraclePriceAfterSpike)}`
-                          : "Bundled run missing"}
+                      <span className="crz-badge bad">{s1a?.verdict ?? "POOL DRAINED"}</span>
+                      <div className="crz-cell-sub mono">
+                        {s1a ? `${fmtUsd(s1a.bobUsdcReceived)} @ ${fmtUsd(s1a.oraclePriceAfterSpike)}` : "Not run"}
                       </div>
                     </td>
                     <td data-label="Bulwark Pool (Pool B)">
-                      <span className="comp-badge good">{s1b?.verdict ?? "ATTACK BLOCKED"}</span>
-                      <div className="comp-num mono">
-                        {s1b
-                          ? `AMBER · legit ${fmtUsd(s1b.bobUsdcReceived)} OK`
-                          : "Bundled run missing"}
+                      <span className="crz-badge good">{s1b?.verdict ?? "ATTACK BLOCKED"}</span>
+                      <div className="crz-cell-sub mono">
+                        {s1b ? `AMBER · legit ${fmtUsd(s1b.bobUsdcReceived)} OK` : "Not run"}
                       </div>
                     </td>
-                    <td data-label="Shield Account">
-                      <span className="comp-muted">Not needed (attack rejected at oracle)</span>
+                    <td data-label="Shield Account" className="crz-cell-muted">
+                      Rejected at oracle
                     </td>
                   </tr>
-
                   <tr>
                     <td data-label="Scenario">
-                      <span className="comp-code">S2</span>
-                      <span className="comp-name">Wrongful liquidation (−45%)</span>
+                      <strong>S2</strong> · Wrongful liquidation (−45%)
                     </td>
                     <td data-label="Stock Pool (Pool A)">
-                      <span className="comp-badge bad">{s2a?.verdict ?? "ALICE LIQUIDATABLE"}</span>
-                      <div className="comp-num mono">
-                        {s2a
-                          ? `HF ${fmtHf(s2a.initialHealthFactor)} → ${fmtHf(s2a.afterDropHealthFactor)}`
-                          : "Bundled run missing"}
+                      <span className="crz-badge bad">{s2a?.verdict ?? "ALICE LIQUIDATABLE"}</span>
+                      <div className="crz-cell-sub mono">
+                        {s2a ? `HF ${fmtHf(s2a.initialHealthFactor)} → ${fmtHf(s2a.afterDropHealthFactor)}` : "Not run"}
                       </div>
                     </td>
                     <td data-label="Bulwark Pool (Pool B)">
-                      <span className="comp-badge good">{s2b?.verdict ?? "ALICE SAFE"}</span>
-                      <div className="comp-num mono">
-                        {s2b
-                          ? `HF ${fmtHf(s2b.afterDropHealthFactor)} · auction rejected (#1211)`
-                          : "Bundled run missing"}
+                      <span className="crz-badge good">{s2b?.verdict ?? "ALICE SAFE"}</span>
+                      <div className="crz-cell-sub mono">
+                        {s2b ? `HF ${fmtHf(s2b.afterDropHealthFactor)} · rejected (#1211)` : "Not run"}
                       </div>
                     </td>
-                    <td data-label="Shield Account">
-                      <span className="comp-muted">Not triggered (outlier dropped)</span>
+                    <td data-label="Shield Account" className="crz-cell-muted">
+                      Not triggered
                     </td>
                   </tr>
-
                   <tr>
                     <td data-label="Scenario">
-                      <span className="comp-code">S3</span>
-                      <span className="comp-name">Blackout (single source)</span>
+                      <strong>S3</strong> · Source blackout
                     </td>
-                    <td data-label="Stock Pool (Pool A)">
-                      <span className="comp-muted">No reference check (single feed)</span>
+                    <td data-label="Stock Pool (Pool A)" className="crz-cell-muted">
+                      No reference check
                     </td>
                     <td data-label="Bulwark Pool (Pool B)">
-                      <span className="comp-badge good">{s3b?.verdict ?? "BLOCKED: NO SECOND SOURCE"}</span>
-                      <div className="comp-num mono">RED · lastprice = None (fail-closed)</div>
+                      <span className="crz-badge good">{s3b?.verdict ?? "BLOCKED: NO SECOND SOURCE"}</span>
+                      <div className="crz-cell-sub mono">RED · lastprice = None</div>
                     </td>
-                    <td data-label="Shield Account">
-                      <span className="comp-muted">Pool halted cleanly</span>
+                    <td data-label="Shield Account" className="crz-cell-muted">
+                      Pool halted cleanly
                     </td>
                   </tr>
-
                   <tr>
                     <td data-label="Scenario">
-                      <span className="comp-code">S4</span>
-                      <span className="comp-name">Honest crash (Shield)</span>
+                      <strong>S4</strong> · Honest crash
                     </td>
-                    <td data-label="Stock Pool (Pool A)">
-                      <span className="comp-muted">
-                        Exposed: HF drops to {s4 ? fmtHf(s4.hfBeforeDefend) : "1.2750"}
-                      </span>
+                    <td data-label="Stock Pool (Pool A)" className="crz-cell-muted">
+                      HF drops to {s4 ? fmtHf(s4.hfBeforeDefend) : "1.2750"}
                     </td>
-                    <td data-label="Bulwark Pool (Pool B)">
-                      <span className="comp-muted">Reflects real consensus drop</span>
+                    <td data-label="Bulwark Pool (Pool B)" className="crz-cell-muted">
+                      Tracks consensus drop
                     </td>
                     <td data-label="Shield Account">
-                      <span className="comp-badge good">{s4?.verdict ?? "DEFENDED"}</span>
-                      <div className="comp-num mono">
-                        {s4
-                          ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)} · repaid ${fmtUsd(s4.repaid)}`
-                          : "Bundled run missing"}
+                      <span className="crz-badge good">{s4?.verdict ?? "DEFENDED"}</span>
+                      <div className="crz-cell-sub mono">
+                        {s4 ? `HF ${fmtHf(s4.hfBeforeDefend)} → ${fmtHf(s4.hfAfterDefend)} · repaid ${fmtUsd(s4.repaid)}` : "Not run"}
                       </div>
                     </td>
                   </tr>
@@ -745,52 +677,44 @@ export function LandingPage() {
               </table>
             </div>
 
-            <p className="honesty-note">
-              <strong>Demo transparency:</strong> Mock pool tokens (
-              <code>tUSTRY</code>, <code>tUSDC</code>, <code>tXLM</code>) use
-              controllable DEMO stand-in feeds (<code>chaos_feed</code>,{" "}
-              <code>ref_feed_1</code>, <code>ref_feed_2</code>). Live Oracle v1
-              is bound to Pool B; Oracle v2 adds Chainlink (<code>BTC</code>{" "}
-              uses 3 real feeds only) and oldest-timestamp reporting. All
-              contracts are <strong>testnet-only and unaudited</strong>.
+            <p className="crz-honesty-bar">
+              <strong>Transparency:</strong> Mock pool tokens (<code>tUSTRY</code>,{" "}
+              <code>tUSDC</code>, <code>tXLM</code>) use controllable DEMO stand-in
+              feeds (<code>chaos_feed</code>, <code>ref_feed_1</code>,{" "}
+              <code>ref_feed_2</code>). Oracle v1 is bound to Pool B; Oracle v2 adds
+              Chainlink and oldest-timestamp reporting.{" "}
+              <strong>Testnet-only and unaudited.</strong>
             </p>
           </div>
         </section>
 
         {/* 5. Latest On-Chain Proof */}
-        <section
-          id="proof"
-          className="land-section land-section-alt"
-          aria-labelledby="proof-heading"
-        >
-          <div className="land-container">
-            <div className="sec-head">
-              <span className="sec-kicker">04 // ON-CHAIN RECEIPTS</span>
-              <h2 id="proof-heading" className="sec-title">
-                Latest on-chain proof.
+        <section id="proof" className="crz-section crz-section-tint" aria-labelledby="proof-heading">
+          <div className="crz-container">
+            <div className="crz-sec-header">
+              <span className="crz-sec-label">On-chain receipts</span>
+              <h2 id="proof-heading" className="crz-sec-heading">
+                Latest proof
               </h2>
             </div>
 
-            <ul className="proof-list">
+            <ul className="crz-proof-list">
               {proofItems.map((item) => (
-                <li key={`${item.code}-${item.txHash}`} className="proof-row">
-                  <span className={`proof-code proof-${item.tone}`}>
-                    {item.code}
-                  </span>
-                  <div className="proof-body">
+                <li key={`${item.code}-${item.txHash}`} className="crz-proof-row">
+                  <span className={`crz-proof-code tone-${item.tone}`}>{item.code}</span>
+                  <div className="crz-proof-body">
                     <strong>{item.title}</strong>
-                    <span className="proof-detail mono">{item.detail}</span>
+                    <span className="mono">{item.detail}</span>
                   </div>
-                  <div className="proof-actions">
+                  <div className="crz-proof-actions">
                     <CopyButton value={item.txHash} label={`${item.code} tx hash`} />
                     <a
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="proof-link mono"
+                      className="crz-underline-link mono"
                     >
-                      {shortHash(item.txHash)}
-                      <ArrowUpRight size={13} aria-hidden="true" />
+                      {shortHash(item.txHash)} <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
                   </div>
                 </li>
@@ -800,50 +724,43 @@ export function LandingPage() {
         </section>
 
         {/* 6. Run it yourself */}
-        <section
-          id="run-it"
-          className="land-section"
-          aria-labelledby="run-heading"
-        >
-          <div className="land-container">
-            <div className="sec-head">
-              <span className="sec-kicker">05 // VERIFY LOCALLY</span>
-              <h2 id="run-heading" className="sec-title">
-                Run it yourself.
+        <section id="run-it" className="crz-section" aria-labelledby="run-heading">
+          <div className="crz-container">
+            <div className="crz-sec-header">
+              <span className="crz-sec-label">Verify locally</span>
+              <h2 id="run-heading" className="crz-sec-heading">
+                Run it yourself
               </h2>
             </div>
 
-            <div className="run-grid">
-              <div className="run-col">
-                <h3 className="run-col-title">Commands</h3>
-                <div className="cmd-list">
-                  {commands.map((c) => (
-                    <div key={c.cmd} className="cmd-card">
-                      <div className="cmd-card-head">
-                        <span>{c.label}</span>
-                        <CopyButton value={c.cmd} label={c.label} />
-                      </div>
-                      <code className="cmd-code">{c.cmd}</code>
+            <div className="crz-run-grid">
+              <div className="crz-run-col">
+                <div className="crz-col-kicker">Commands</div>
+                {commands.map((c) => (
+                  <div key={c.cmd} className="crz-cmd-row">
+                    <div className="crz-cmd-head">
+                      <span>{c.label}</span>
+                      <CopyButton value={c.cmd} label={c.label} />
                     </div>
-                  ))}
-                </div>
+                    <code className="crz-cmd-code">{c.cmd}</code>
+                  </div>
+                ))}
               </div>
 
-              <div className="run-col">
-                <h3 className="run-col-title">Deployed Contracts (Testnet)</h3>
-                <div className="addr-list">
+              <div className="crz-run-col">
+                <div className="crz-col-kicker">Deployed contracts (Testnet)</div>
+                <div className="crz-addr-list">
                   {contracts.map((c) => (
                     <a
                       key={c.id}
                       href={`${DEPLOYMENT.explorerBase}/contract/${c.id}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="addr-row"
+                      className="crz-addr-row"
                     >
-                      <span className="addr-name">{c.name}</span>
-                      <span className="addr-id mono">
-                        {shortHash(c.id)}
-                        <ArrowUpRight size={13} aria-hidden="true" />
+                      <span>{c.name}</span>
+                      <span className="mono crz-addr-id">
+                        {shortHash(c.id)} <ArrowUpRight size={12} aria-hidden="true" />
                       </span>
                     </a>
                   ))}
@@ -853,41 +770,33 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 7. Built on strip (GSAP marquee) */}
-        <section className="marquee-section" aria-label="Built on">
-          <div className="marquee-label">BUILT ON</div>
-          <div className="marquee-viewport">
-            <div ref={marqueeTrackRef} className="marquee-track">
-              {[...PARTNERS, ...PARTNERS, ...PARTNERS, ...PARTNERS].map(
-                (name, i) => (
-                  <span
-                    key={`${name}-${i}`}
-                    className={`marquee-word ${i % 2 === 1 ? "is-outline" : ""}`}
-                    aria-hidden={i >= PARTNERS.length}
-                  >
-                    {name}
-                    <span className="marquee-sep" aria-hidden="true">
-                      /
-                    </span>
-                  </span>
-                )
-              )}
-            </div>
+        {/* 7. Built On Marquee */}
+        <section className="crz-marquee" aria-label="Built on">
+          <div ref={marqueeTrackRef} className="crz-marquee-track">
+            {[...PARTNERS, ...PARTNERS, ...PARTNERS, ...PARTNERS].map((name, i) => (
+              <span
+                key={`${name}-${i}`}
+                className={`crz-marquee-word ${i % 2 === 1 ? "is-ghost" : ""}`}
+                aria-hidden={i >= PARTNERS.length}
+              >
+                {name}
+                <span className="crz-marquee-dot" aria-hidden="true">·</span>
+              </span>
+            ))}
           </div>
         </section>
       </main>
 
-      <footer className="land-footer">
-        <div className="land-container land-footer-inner">
-          <span>BULWARK · MIT LICENSE · STELLAR TESTNET · UNAUDITED</span>
-          <div className="land-footer-links">
+      <footer className="crz-footer">
+        <div className="crz-container crz-footer-inner">
+          <span className="crz-footer-word">BWK.</span>
+          <div className="crz-footer-links">
             <a href="#/app?tab=oracle">Oracle</a>
             <a href="#/app?tab=replay">Replay</a>
             <a href="#/app?tab=shield">Shield</a>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer">
-              GitHub ↗
-            </a>
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub ↗</a>
           </div>
+          <span className="mono crz-footer-note">MIT · Stellar Testnet · Unaudited</span>
         </div>
       </footer>
     </div>

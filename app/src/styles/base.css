@@ -1,5 +1,5 @@
 /* ============================================================
-   Bulwark Base Styles & Global Motion Primitives
+   Bulwark Base Styles — Swiss Editorial Paper & Ink
    ============================================================ */
 
 *,
@@ -9,8 +9,8 @@
 }
 
 html {
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -18,30 +18,34 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--sans);
-  font-size: var(--fs-body);
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
   min-height: 100vh;
   overflow-x: clip;
 }
 
+::selection {
+  background: #000000;
+  color: #ffffff;
+}
+
 a {
-  color: var(--accent-bright);
+  color: var(--ink);
   text-decoration: none;
-  transition: color var(--dur-micro) var(--ease-standard);
+  transition: opacity var(--dur-micro) var(--ease-default);
 }
 
 a:hover {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  opacity: 0.72;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-bright);
-  outline-offset: 3px;
+  outline: 2px solid #000000;
+  outline-offset: 2px;
 }
 
 code,
@@ -52,82 +56,60 @@ code,
 }
 
 code {
-  font-size: 0.86em;
-  color: #dbeafe;
-  background: rgba(59, 130, 246, 0.1);
+  font-size: 0.84em;
+  background: var(--surface-2);
+  color: var(--ink);
   padding: 1px 5px;
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
 }
 
-/* Tabular figures everywhere numbers align */
+.tabular,
 .hero-price,
-.stage-pool-num,
 .stat-value,
-.mini-stat .stat-value,
 .pos-row .mono,
 .band-card-meta,
-.tabular,
 table td,
 table th {
   font-variant-numeric: tabular-nums;
 }
 
-/* Flash highlight on live data changes (600 ms) */
 @keyframes data-flash {
   0% {
-    background-color: rgba(59, 130, 246, 0.28);
+    background-color: #000000;
     color: #ffffff;
   }
   100% {
     background-color: transparent;
+    color: inherit;
   }
 }
 
 .flash-change {
-  animation: data-flash var(--dur-flash) var(--ease-out-expo) both;
-  border-radius: var(--radius-xs);
+  animation: data-flash var(--dur-flash) var(--ease-crz-out) both;
 }
 
-@keyframes marquee-scroll {
-  from {
-    transform: translateX(0);
-  }
+@keyframes spin-linear {
   to {
-    transform: translateX(-50%);
+    transform: rotate(360deg);
   }
 }
 
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-/* Skip to main link (accessibility) */
 .skip-link {
   position: fixed;
   top: -100px;
   left: 16px;
   z-index: 200;
   padding: 10px 16px;
-  background: var(--text);
-  color: var(--bg);
-  font-family: var(--display);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-radius: var(--radius-xs);
+  background: #000000;
+  color: #ffffff;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 }
 
 .skip-link:focus {
   top: 12px;
 }
 
-/* Reduced motion: disable transforms, parallax, marquee, flashes */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

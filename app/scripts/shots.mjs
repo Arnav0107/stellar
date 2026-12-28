@@ -60,26 +60,27 @@ async function main() {
     await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1000);
     await checkOverflow(page, "landing-1440");
-    await page.screenshot({ path: path.join(OUT_DIR, "01-landing-hero.png") });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-01-landing-hero.png") });
 
-    // 2. Scenario grid
-    await page.locator("#scenarios").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(OUT_DIR, "02-landing-scenarios.png") });
+    // 2. Selected replay + poster showcase with overlay
+    await page.locator("#work").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-02-landing-posters.png") });
 
-    // 3. Comparison table
-    await page.locator(".comp-table-wrap").scrollIntoViewIfNeeded();
+    // 3. Full-height 3-column hairline pillars
+    await page.locator(".crz-pillars-section").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-03-landing-pillars.png") });
+
+    // 4. Scorecard table
+    await page.locator(".crz-table-wrap").scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT_DIR, "03-landing-comparison.png") });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-04-landing-table.png") });
 
-    // 4. Proof + Marquee check
-    await page.locator("#proof").scrollIntoViewIfNeeded();
+    // 5. Proof + marquee
+    await page.locator(".crz-marquee").scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT_DIR, "04-landing-proof.png") });
-
-    await page.locator(".marquee-section").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT_DIR, "05-landing-run-marquee.png") });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-05-landing-marquee.png") });
 
     // Responsive overflow checks (1280, 768)
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -90,49 +91,45 @@ async function main() {
     await checkOverflow(page, "landing-768");
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // 5. Oracle tab
+    // 6. Oracle tab
     await page.goto(`${BASE_URL}/#/app?tab=oracle`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(3500);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(200);
     await checkOverflow(page, "oracle-1440");
-    await page.screenshot({ path: path.join(OUT_DIR, "06-dashboard-oracle.png"), fullPage: true });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-06-dashboard-oracle.png"), fullPage: true });
 
-    // Test Edge cases (REDTEST) toggle
+    // Interactions
     const edgeBtn = page.getByRole("button", { name: "Edge cases" });
-    const edgeExists = (await edgeBtn.count()) > 0;
-    if (edgeExists) {
+    if ((await edgeBtn.count()) > 0) {
       await edgeBtn.click();
-      await page.waitForTimeout(1800);
-      const redText = await page.locator(".edge-box").textContent();
-      console.log("INTERACTION edge-cases:", redText?.trim().slice(0, 60));
+      await page.waitForTimeout(1600);
+      console.log("INTERACTION edge-cases:", (await page.locator(".edge-box").textContent())?.trim().slice(0, 60));
     }
 
-    // Test Guided Tour open/next/skip
-    const tourBtn = page.getByRole("button", { name: /tour/i }).first();
-    await tourBtn.click();
+    await page.getByRole("button", { name: "Tour" }).click();
     await page.waitForTimeout(400);
-    const tourTitle = await page.locator(".tour-title").textContent();
-    console.log("INTERACTION tour-open:", tourTitle?.trim());
+    console.log("INTERACTION tour-open:", (await page.locator(".tour-title").textContent())?.trim());
     await page.locator(".tour-next").click();
-    await page.waitForTimeout(350);
-    const tourStep2 = await page.locator(".tour-title").textContent();
-    console.log("INTERACTION tour-next:", tourStep2?.trim());
+    await page.waitForTimeout(300);
+    console.log("INTERACTION tour-next:", (await page.locator(".tour-title").textContent())?.trim());
     await page.getByRole("button", { name: "Skip" }).click();
 
-    // 6. Replay tab
+    // 7. Replay tab
     await page.getByRole("tab", { name: /Exploit Replay/i }).click();
     await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await checkOverflow(page, "replay-1440");
-    await page.screenshot({ path: path.join(OUT_DIR, "07-dashboard-replay.png"), fullPage: true });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-07-dashboard-replay.png"), fullPage: true });
 
-    // 7. Shield tab
+    // 8. Shield tab
     await page.getByRole("tab", { name: /Shield/i }).click();
     await page.waitForTimeout(2500);
+    await page.evaluate(() => window.scrollTo(0, 0));
     await checkOverflow(page, "shield-1440");
-    await page.screenshot({ path: path.join(OUT_DIR, "08-dashboard-shield.png"), fullPage: true });
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-08-dashboard-shield.png"), fullPage: true });
 
-    // 8. Reduced-motion verification
+    // 9. Reduced-motion verification
     const rmCtx = await browser.newContext({
       viewport: { width: 1280, height: 800 },
       reducedMotion: "reduce",
@@ -141,8 +138,8 @@ async function main() {
     await rmPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await rmPage.waitForTimeout(400);
     const rmChecks = await rmPage.evaluate(() => {
-      const hero = document.querySelector(".hero-massive-word");
-      const track = document.querySelector(".marquee-track");
+      const hero = document.querySelector(".crz-mega-word");
+      const track = document.querySelector(".crz-marquee-track");
       return {
         heroOpacity: hero ? getComputedStyle(hero).opacity : null,
         marqueeTransform: track ? getComputedStyle(track).transform : null,
@@ -150,29 +147,26 @@ async function main() {
       };
     });
     console.log("REDUCED_MOTION:", JSON.stringify(rmChecks));
-    await rmPage.screenshot({ path: path.join(OUT_DIR, "09-reduced-motion-landing.png") });
     await rmCtx.close();
 
-    // 9. Mobile 400px landing & menu & oracle
+    // 10. Mobile 400px landing & menu & oracle
     const mobCtx = await browser.newContext({ viewport: { width: 400, height: 844 } });
     const mobPage = await mobCtx.newPage();
     await mobPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
     await mobPage.waitForTimeout(800);
     await checkOverflow(mobPage, "landing-400");
-    await mobPage.screenshot({ path: path.join(OUT_DIR, "10-mobile-landing.png") });
+    await mobPage.screenshot({ path: path.join(OUT_DIR, "crz-09-mobile-landing.png") });
 
-    // Check mobile menu opens & closes
     await mobPage.getByRole("button", { name: "Open menu" }).click();
     await mobPage.waitForTimeout(400);
-    const menuVisible = await mobPage.locator("#bulwark-mobile-menu").isVisible();
-    console.log("INTERACTION mobile-menu-open:", menuVisible);
+    console.log("INTERACTION mobile-menu-open:", await mobPage.locator("#crz-mobile-menu").isVisible());
     await mobPage.keyboard.press("Escape");
     await mobPage.waitForTimeout(300);
 
     await mobPage.goto(`${BASE_URL}/#/app?tab=oracle`, { waitUntil: "domcontentloaded" });
     await mobPage.waitForTimeout(3000);
     await checkOverflow(mobPage, "oracle-400");
-    await mobPage.screenshot({ path: path.join(OUT_DIR, "11-mobile-oracle.png") });
+    await mobPage.screenshot({ path: path.join(OUT_DIR, "crz-10-mobile-oracle.png") });
     await mobCtx.close();
 
     await ctx.close();

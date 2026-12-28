@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Compass, Menu, RefreshCw, Shield, X } from "lucide-react";
+import { ArrowRight, Menu, RefreshCw, X } from "lucide-react";
 
 export type DashboardTab = "oracle" | "replay" | "shield";
 export type StatusTier = "green" | "amber" | "red" | "sync";
@@ -25,8 +25,7 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "home", label: "Home", href: "#/", sectionId: "top" },
-  { id: "replay", label: "Replay", href: "#/app?tab=replay", tab: "replay", sectionId: "scenarios" },
+  { id: "replay", label: "Replay", href: "#/app?tab=replay", tab: "replay", sectionId: "work" },
   { id: "oracle", label: "Oracle", href: "#/app?tab=oracle", tab: "oracle" },
   { id: "shield", label: "Shield", href: "#/app?tab=shield", tab: "shield" },
   { id: "proof", label: "Proof", href: "#proof", sectionId: "proof" },
@@ -45,10 +44,10 @@ export function TopBar({
 }: TopBarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeLandingId, setActiveLandingId] = useState("home");
+  const [activeLandingId, setActiveLandingId] = useState("replay");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -56,7 +55,7 @@ export function TopBar({
 
   useEffect(() => {
     if (mode !== "landing") return;
-    const ids = ["scenarios", "proof", "run-it"];
+    const ids = ["work", "proof", "run-it"];
     const els = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
@@ -67,12 +66,9 @@ export function TopBar({
         const hit = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!hit) {
-          if (window.scrollY < 320) setActiveLandingId("home");
-          return;
-        }
+        if (!hit) return;
         const id = hit.target.id;
-        if (id === "scenarios") setActiveLandingId("replay");
+        if (id === "work") setActiveLandingId("replay");
         else if (id === "proof") setActiveLandingId("proof");
         else if (id === "run-it") setActiveLandingId("run-it");
       },
@@ -109,16 +105,12 @@ export function TopBar({
     }
     if (mode === "landing" && item.sectionId) {
       e.preventDefault();
-      if (item.sectionId === "top") {
-        setActiveLandingId("home");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        return;
-      }
       const target = document.getElementById(item.sectionId);
       if (target) {
         setActiveLandingId(item.id);
         target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
+      return;
     }
     if (mode === "dashboard" && (item.id === "proof" || item.id === "run-it")) {
       e.preventDefault();
@@ -131,17 +123,15 @@ export function TopBar({
 
   return (
     <>
-      <header className={`b-nav ${scrolled || mode === "dashboard" ? "b-nav-solid" : ""}`}>
-        <div className="b-nav-inner">
-          <a href="#/" className="b-brand" aria-label="Bulwark Home">
-            <span className="b-brand-mark" aria-hidden="true">
-              <Shield size={16} strokeWidth={2.4} />
-            </span>
-            <span className="b-brand-word">BULWARK</span>
-            <span className="b-brand-meta">TESTNET</span>
+      <header className={`crz-nav ${scrolled || mode === "dashboard" ? "is-solid" : ""}`}>
+        <div className="crz-nav-inner">
+          {/* Zone 1: Tight Swiss Wordmark */}
+          <a href="#/" className="crz-wordmark" aria-label="Bulwark Home">
+            BWK.
           </a>
 
-          <nav className="b-nav-links" aria-label="Primary navigation">
+          {/* Zone 2: Signature crz.studio stacked vertical links */}
+          <nav className="crz-nav-stack" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => {
               const isActive = currentId === item.id;
               return (
@@ -149,68 +139,76 @@ export function TopBar({
                   key={item.id}
                   href={item.href}
                   onClick={(e) => handleItemClick(e, item)}
-                  className={`b-nav-link ${isActive ? "is-active" : ""}`}
+                  className={`crz-nav-item ${isActive ? "is-active" : ""}`}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  {item.label}
                   {isActive && (
                     <motion.span
-                      layoutId={mode === "dashboard" ? "dash-nav-underline" : "land-nav-underline"}
-                      className="b-nav-underline"
-                      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                      layoutId={mode === "dashboard" ? "crz-dash-dot" : "crz-land-dot"}
+                      className="crz-nav-dot"
+                      transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
+                      aria-hidden="true"
                     />
                   )}
+                  <span>{item.label}</span>
                 </a>
               );
             })}
           </nav>
 
-          <div className="b-nav-right">
+          {/* Zone 3: Split rectangular CRZ button + dashboard controls */}
+          <div className="crz-nav-right">
             {mode === "dashboard" ? (
               <>
                 {statusLabel && (
-                  <span className={`b-tier-pill pill-${statusTier}`} aria-live="polite">
-                    <span className="b-tier-dot" />
+                  <span className={`crz-tier-tag tier-${statusTier}`} aria-live="polite">
+                    <span className="crz-tier-sq" />
                     {statusLabel}
                   </span>
                 )}
                 {onStartTour && (
                   <button
                     type="button"
-                    className="b-icon-action"
+                    className="crz-mini-btn"
                     onClick={onStartTour}
-                    title="Take the guided tour"
-                    aria-label="Take the guided tour"
                   >
-                    <Compass size={15} />
-                    <span className="b-action-label">Tour</span>
+                    Tour
                   </button>
                 )}
                 {onRefresh && (
                   <button
                     type="button"
-                    className="b-icon-action"
+                    className="crz-mini-btn crz-mini-icon"
                     onClick={onRefresh}
                     disabled={refreshDisabled}
-                    title="Refresh live data"
                     aria-label="Refresh live data"
+                    title="Refresh"
                   >
-                    <RefreshCw size={15} className={refreshDisabled ? "spin-icon" : undefined} />
+                    <RefreshCw size={14} className={refreshDisabled ? "spin-icon" : undefined} />
                   </button>
                 )}
+                <a href="#/" className="crz-split-btn crz-split-sm">
+                  <span className="crz-split-label">Overview</span>
+                  <span className="crz-split-arrow" aria-hidden="true">
+                    <ArrowRight size={13} strokeWidth={2} />
+                  </span>
+                </a>
               </>
             ) : (
-              <a href="#/app?tab=oracle" className="btn-primary btn-sm">
-                <span>Open Dashboard</span>
+              <a href="#/app?tab=oracle" className="crz-split-btn">
+                <span className="crz-split-label">Open dashboard</span>
+                <span className="crz-split-arrow" aria-hidden="true">
+                  <ArrowRight size={14} strokeWidth={2} />
+                </span>
               </a>
             )}
 
             <button
               type="button"
-              className="b-menu-toggle"
+              className="crz-menu-btn"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
-              aria-controls="bulwark-mobile-menu"
+              aria-controls="crz-mobile-menu"
               onClick={() => setMenuOpen((o) => !o)}
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -222,67 +220,57 @@ export function TopBar({
       <AnimatePresence>
         {menuOpen && (
           <motion.div
-            id="bulwark-mobile-menu"
-            className="b-mobile-overlay"
+            id="crz-mobile-menu"
+            className="crz-mobile-sheet"
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
           >
-            <nav className="b-mobile-nav">
-              {NAV_ITEMS.map((item, idx) => {
-                const isActive = currentId === item.id;
-                return (
-                  <motion.a
-                    key={item.id}
-                    href={item.href}
-                    onClick={(e) => handleItemClick(e, item)}
-                    className={`b-mobile-link ${isActive ? "is-active" : ""}`}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    transition={{
-                      delay: 0.04 * idx,
-                      duration: 0.28,
-                      ease: [0.16, 1, 0.3, 1],
-                    }}
-                  >
-                    <span className="b-mobile-num">0{idx + 1}</span>
-                    <span>{item.label}</span>
-                  </motion.a>
-                );
-              })}
-
-              <motion.div
-                className="b-mobile-footer"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.26, duration: 0.28 }}
-              >
-                <a
-                  href="#/app?tab=replay"
-                  className="btn-primary"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <span>Watch Exploit Replay</span>
-                </a>
-                {mode === "dashboard" && onStartTour && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => {
+            <nav className="crz-mobile-links">
+              {[{ id: "home", label: "Home", href: "#/" }, ...NAV_ITEMS].map((item, idx) => (
+                <motion.a
+                  key={item.id}
+                  href={item.href}
+                  onClick={(e) => {
+                    if (item.id === "home") {
                       setMenuOpen(false);
-                      onStartTour();
-                    }}
-                  >
-                    Take Guided Tour
-                  </button>
-                )}
-              </motion.div>
+                      return;
+                    }
+                    handleItemClick(e, item);
+                  }}
+                  className={`crz-mobile-link ${currentId === item.id ? "is-active" : ""}`}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 8 }}
+                  transition={{
+                    delay: 0.04 * idx,
+                    duration: 0.3,
+                    ease: [0.23, 1, 0.32, 1],
+                  }}
+                >
+                  <span className="crz-mobile-idx">0{idx + 1}</span>
+                  <span>{item.label}</span>
+                </motion.a>
+              ))}
             </nav>
+
+            <div className="crz-mobile-bottom">
+              <a
+                href="#/app?tab=replay"
+                className="crz-split-btn"
+                onClick={() => setMenuOpen(false)}
+              >
+                <span className="crz-split-label">Watch exploit replay</span>
+                <span className="crz-split-arrow" aria-hidden="true">
+                  <ArrowRight size={14} strokeWidth={2} />
+                </span>
+              </a>
+              <span className="crz-mobile-note">Stellar Testnet · Unaudited · SEP-40</span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
