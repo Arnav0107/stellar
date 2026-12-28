@@ -167,17 +167,17 @@ export function PriceBand({
             &gt;+{maxPct.toFixed(0)}%
           </text>
 
-          {/* Scale ticks */}
+          {/* Scale ticks: keep ±ok% above the band so they never collide with the median label */}
           <text x={warnLeft} y={height - 14} textAnchor="middle" className="band-tick">
             −{warnPct.toFixed(0)}%
           </text>
-          <text x={okLeft} y={height - 14} textAnchor="middle" className="band-tick-ok">
+          <text x={okLeft - 6} y={centerY - 32} textAnchor="end" className="band-tick-ok">
             −{okPct.toFixed(0)}%
           </text>
           <text x={medX} y={height - 14} textAnchor="middle" className="band-tick-median">
             median ${formatPrice14(median14, priceDecimals)}
           </text>
-          <text x={okRight} y={height - 14} textAnchor="middle" className="band-tick-ok">
+          <text x={okRight + 6} y={centerY - 32} textAnchor="start" className="band-tick-ok">
             +{okPct.toFixed(0)}%
           </text>
           <text x={warnRight} y={height - 14} textAnchor="middle" className="band-tick">
