@@ -31,19 +31,18 @@ export function NetworkBackground({
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const count = Math.max(28, Math.min(72, Math.floor((width * height) / 22000)));
+    const count = Math.max(20, Math.min(48, Math.floor((width * height) / 32000)));
     const nodes: NodeDot[] = Array.from({ length: count }, (_, i) => {
-      // Deterministic-feeling spread on initial load
       const rx = ((i * 73) % 100) / 100;
       const ry = ((i * 137) % 100) / 100;
       const angle = ((i * 53) % 360) * (Math.PI / 180);
-      const speed = 0.16 + ((i % 5) * 0.04);
+      const speed = 0.18 + (i % 5) * 0.05;
       return {
         x: rx * width,
         y: ry * height,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        r: 1.4 + (i % 3) * 0.45,
+        r: 1.2 + (i % 3) * 0.4,
       };
     });
 
@@ -69,9 +68,9 @@ export function NetworkBackground({
       window.addEventListener("mouseleave", onPointerLeave);
     }
 
-    const dotAlpha = dimmed ? 0.28 : 0.55;
-    const lineAlpha = dimmed ? 0.09 : 0.18;
-    const maxDist = 145;
+    const dotAlpha = dimmed ? 0.18 : 0.34;
+    const lineAlpha = dimmed ? 0.05 : 0.11;
+    const maxDist = 140;
 
     const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
@@ -83,10 +82,10 @@ export function NetworkBackground({
             const dx = a.x - pointer.x;
             const dy = a.y - pointer.y;
             const d2 = dx * dx + dy * dy;
-            const repelR = 130;
+            const repelR = 120;
             if (d2 > 1 && d2 < repelR * repelR) {
               const d = Math.sqrt(d2);
-              const force = ((repelR - d) / repelR) * 0.45;
+              const force = ((repelR - d) / repelR) * 0.4;
               a.x += (dx / d) * force;
               a.y += (dy / d) * force;
             }
@@ -106,7 +105,7 @@ export function NetworkBackground({
           const dist = Math.sqrt(dx * dx + dy * dy);
           if (dist < maxDist) {
             const alpha = lineAlpha * (1 - dist / maxDist);
-            ctx.strokeStyle = `rgba(110, 231, 183, ${alpha.toFixed(3)})`;
+            ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
@@ -117,7 +116,7 @@ export function NetworkBackground({
       }
 
       for (const n of nodes) {
-        ctx.fillStyle = `rgba(167, 243, 208, ${dotAlpha})`;
+        ctx.fillStyle = `rgba(148, 163, 184, ${dotAlpha})`;
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
         ctx.fill();
@@ -126,10 +125,16 @@ export function NetworkBackground({
 
     drawFrame();
 
+    // Cap canvas loop at ~30 FPS and pause when tab is hidden
     let rafId = 0;
-    const loop = () => {
+    let lastTs = 0;
+    const minFrameMs = 1000 / 30;
+    const loop = (ts: number) => {
       if (!document.hidden && !reducedMotion) {
-        drawFrame();
+        if (ts - lastTs >= minFrameMs) {
+          lastTs = ts;
+          drawFrame();
+        }
         rafId = window.requestAnimationFrame(loop);
       }
     };

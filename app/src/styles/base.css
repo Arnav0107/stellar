@@ -1,0 +1,140 @@
+/* ============================================================
+   Bulwark Base Styles & Global Motion Primitives
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+a {
+  color: var(--accent-bright);
+  text-decoration: none;
+  transition: color var(--dur-micro) var(--ease-standard);
+}
+
+a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 3px;
+}
+
+code,
+.mono,
+.landing-mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+code {
+  font-size: 0.86em;
+  color: #dbeafe;
+  background: rgba(59, 130, 246, 0.1);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+}
+
+/* Tabular figures everywhere numbers align */
+.hero-price,
+.stage-pool-num,
+.stat-value,
+.mini-stat .stat-value,
+.pos-row .mono,
+.band-card-meta,
+.tabular,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flash highlight on live data changes (600 ms) */
+@keyframes data-flash {
+  0% {
+    background-color: rgba(59, 130, 246, 0.28);
+    color: #ffffff;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.flash-change {
+  animation: data-flash var(--dur-flash) var(--ease-out-expo) both;
+  border-radius: var(--radius-xs);
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Skip to main link (accessibility) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-radius: var(--radius-xs);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Reduced motion: disable transforms, parallax, marquee, flashes */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

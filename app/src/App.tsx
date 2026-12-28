@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   AssetKey,
   DEPLOYMENT,
@@ -16,7 +17,7 @@ import { PriceBand } from "./components/PriceBand";
 import { ExploitReplay } from "./components/ExploitReplay";
 import { ShieldTab } from "./components/ShieldTab";
 import { NetworkBackground } from "./components/NetworkBackground";
-import { TopBar } from "./components/TopBar";
+import { TopBar, StatusTier, DashboardTab } from "./components/TopBar";
 import { DashboardIntro } from "./components/DashboardIntro";
 import { ActivityItem, ActivityStrip } from "./components/ActivityStrip";
 import { ExecutionTunnel } from "./components/ExecutionTunnel";
@@ -50,8 +51,13 @@ function shortId(id: string): string {
   return `${id.slice(0, 5)}…${id.slice(-5)}`;
 }
 
-export default function App() {
-  const [mainView, setMainView] = useState<"oracle" | "replay" | "shield">("oracle");
+export default function App({ initialTab = "oracle" }: { initialTab?: DashboardTab }) {
+  const [mainView, setMainView] = useState<DashboardTab>(initialTab);
+  useEffect(() => {
+    setMainView(initialTab);
+  }, [initialTab]);
+  const [priceFlashKey, setPriceFlashKey] = useState(0);
+  const prevPriceStrRef = useRef<string | null>(null);
   const hasV2 = Boolean(DEPLOYMENT.contracts.bulwarkOracleV2);
   const [assetKey, setAssetKey] = useState<AssetKey>(() =>
     DEPLOYMENT.contracts.bulwarkOracleV2 ? "BTC" : "XLM"
@@ -88,6 +94,11 @@ export default function App() {
           setLiveActivity((prev) => [item, ...prev].slice(0, 5));
         }
         lastTierByAssetRef.current[key] = snap.tier;
+        const nextPriceStr = snap.lastprice ? snap.lastprice.price14.toString() : "NONE";
+        if (prevPriceStrRef.current !== null && prevPriceStrRef.current !== nextPriceStr) {
+          setPriceFlashKey((k) => k + 1);
+        }
+        prevPriceStrRef.current = nextPriceStr;
         setSnapshot(snap);
         setError(null);
         setLoading(false);
@@ -308,6 +319,13 @@ export default function App() {
       : mainView === "replay"
         ? "Attack replay"
         : "Auto-repay shield";
+  const railTier: StatusTier = !snapshot
+    ? "sync"
+    : snapshot.tier === 0
+      ? "green"
+      : snapshot.tier === 1
+        ? "amber"
+        : "red";
 
   return (
     <div className="page-layer">
@@ -322,16 +340,17 @@ export default function App() {
           setTourStep(0);
           setTourOpen(true);
         }}
+        statusTier={railTier}
+        statusLabel={snapshot ? tierMeta.label : "SYNCING"}
       />
       <div className="shell">
         <div className="dash-header">
-          <h1 className="dash-title">
-            Bulwark
-            <span className="dash-title-sep">/</span>
-            <span className="dash-title-tab">{tabTitle}</span>
-          </h1>
+          <div>
+            <div className="dash-eyebrow">BULWARK // TESTNET CONSOLE</div>
+            <h1 className="dash-title">{tabTitle}</h1>
+          </div>
           <div className="refresh-meta">
-            <span className="pulse-dot" />
+            <span className={`pulse-dot dot-${railTier}`} />
             <span>
               {snapshot
                 ? `Updated ${new Date(snapshot.fetchedAtMs).toLocaleTimeString()}`
@@ -349,33 +368,37 @@ export default function App() {
 
         <ActivityStrip items={activityItems} />
 
+      <div className="dash-tabs-bar" role="tablist" aria-label="Dashboard modules">
+        {(
+          [
+            ["oracle", "01 · Oracle"],
+            ["replay", "02 · Exploit Replay"],
+            ["shield", "03 · Shield"],
+          ] as const
+        ).map(([tab, label]) => (
+          <button
+            key={tab}
+            role="tab"
+            type="button"
+            aria-selected={mainView === tab}
+            className={`dash-tab-btn ${mainView === tab ? "active" : ""}`}
+            onClick={() => setMainView(tab)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <main className="content">
-        <div className="view-toggle" role="tablist" aria-label="Dashboard view">
-          <button
-            role="tab"
-            aria-selected={mainView === "oracle"}
-            className={mainView === "oracle" ? "tab active" : "tab"}
-            onClick={() => setMainView("oracle")}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={mainView}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
-            Live price
-          </button>
-          <button
-            role="tab"
-            aria-selected={mainView === "replay"}
-            className={mainView === "replay" ? "tab active" : "tab"}
-            onClick={() => setMainView("replay")}
-          >
-            Attack replay
-          </button>
-          <button
-            role="tab"
-            aria-selected={mainView === "shield"}
-            className={mainView === "shield" ? "tab active" : "tab"}
-            onClick={() => setMainView("shield")}
-          >
-            Auto-repay shield
-          </button>
-        </div>
 
         {mainView === "oracle" && (
           <div>
@@ -490,9 +513,12 @@ export default function App() {
                         Oracle {snapshot.oracleVersion} ({shortId(snapshot.oracleId)})
                       </span>
                     </div>
-                    <div className="hero-price-row">
+                    <div className="hero-price-row" aria-live="polite">
                       {snapshot.lastprice ? (
-                        <span className="hero-price">
+                        <span
+                          key={priceFlashKey}
+                          className={`hero-price ${priceFlashKey > 0 ? "flash-change" : ""}`}
+                        >
                           ${formatPrice14(snapshot.lastprice.price14, snapshot.priceDecimals)}
                         </span>
                       ) : (
@@ -501,13 +527,20 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className={`tier-badge tier-${tierMeta.cls}`}>
+                  <motion.div
+                    key={snapshot.tier}
+                    initial={{ scale: 0.94, opacity: 0.7 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                    className={`tier-badge tier-${tierMeta.cls}`}
+                    aria-live="polite"
+                  >
                     <span className="tier-dot" />
                     <div>
                       <div className="tier-title">{tierMeta.label}</div>
                       <div className="tier-sub">{tierMeta.note}</div>
                     </div>
-                  </div>
+                  </motion.div>
                 </div>
 
                 <p className="hero-reason">{snapshot.reason}</p>
@@ -921,6 +954,8 @@ export default function App() {
         )}
         </>
         )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       <section className="card" style={{ marginTop: 18 }} aria-label="Deployed contracts">
