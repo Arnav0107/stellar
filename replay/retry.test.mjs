@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  getChainNowS,
   getRetryCount,
   isRetryableError,
   pollTransaction,
@@ -203,5 +204,22 @@ describe("pollTransaction & sendAndConfirmSorobanTx", () => {
       /did not confirm/
     );
     assert.equal(sendCalls, 1);
+  });
+});
+
+describe("getChainNowS", () => {
+  it("reads and caches latestLedgerCloseTime even when host clock drifts", async () => {
+    let calls = 0;
+    const server = {
+      getHealth: async () => {
+        calls += 1;
+        return { latestLedgerCloseTime: "1798196934" };
+      },
+    };
+    const t1 = await getChainNowS(server, { cacheTtlMs: 60_000 });
+    const t2 = await getChainNowS(server, { cacheTtlMs: 60_000 });
+    assert.equal(t1, 1798196934);
+    assert.ok(t2 >= t1);
+    assert.equal(calls, 1);
   });
 });

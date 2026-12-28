@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-26T03:34:47.679Z",
+  "oracleV2": null,
+  "status": "WARN",
+  "warnings": [
+    "Oracle v2 is not deployed yet in deployments/testnet.json (run scripts/deploy-step5.mjs)."
+  ],
+  "btc": null,
+  "btcDemoBefore": null,
+  "btcDemoAfterSpike": null,
+  "btcDemoAfterReset": null,
+  "spikeTx": null,
+  "resetTx": null
+}

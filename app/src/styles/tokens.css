@@ -1,0 +1,84 @@
+/* ============================================================
+   Bulwark Design Tokens — CRZ.STUDIO Swiss Paper & Ink System
+   Extracted tokens: #ffffff paper, #000000 ink, #a2a2a2 muted,
+   #a5a5a5 line, #b3361d error, ultra-tight -0.05em tracking,
+   sentence-case neo-grotesk, sharp 0px corners, split buttons.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Core paper & ink palette */
+  --bg: #ffffff;
+  --paper: #ffffff;
+  --surface: #f7f7f6;
+  --surface-2: #efefed;
+  --surface-3: #e5e5e2;
+  --ink: #000000;
+  --text: #000000;
+  --muted: #595959;      /* AA-legible >= 6.8:1 on #fff (crz decorative gray is --muted-soft) */
+  --muted-soft: #a2a2a2; /* crz.studio exact decorative muted */
+  --dim: #737373;        /* AA >= 4.7:1 on #fff */
+  --line: #d4d4d4;
+  --border: #d4d4d4;
+  --line-mid: #a5a5a5;   /* crz.studio exact --color-line */
+  --border-strong: #000000;
+
+  /* Semantic tiers (WCAG AA on pure #ffffff paper) */
+  --green: #0f7a3d;
+  --green-bright: #16a34a;
+  --green-bg: #eaf5ef;
+  --green-border: #8ec9a7;
+
+  --amber: #8f5400;
+  --amber-bright: #c27803;
+  --amber-bg: #fdf5e7;
+  --amber-border: #e6c280;
+
+  --red: #b3361d;        /* exact crz.studio --color-error */
+  --red-bg: #fcf0ed;
+  --red-border: #e2a79b;
+
+  --blue: #000000;
+  --accent: #000000;
+  --accent-ink: #ffffff;
+
+  /* Typography — Inter Tight variable (free Switzer match) + Space Mono */
+  --display: "Inter Tight Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --sans: "Inter Tight Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --serif: "Inter Tight Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Type scale (directly from crz.studio clamp() ratios) */
+  --text-xs: clamp(13px, 0.9722vw, 18px);
+  --text-xl: clamp(28px, 2.7778vw, 56px);
+  --text-2xl: clamp(36px, 4.4444vw, 84px);
+  --text-3xl: clamp(48px, 6.6667vw, 128px);
+  --text-mega: clamp(54px, 16.2vw, 240px);
+
+  /* Spacing tokens (inspired by crz.studio responsive clamp grid) */
+  --margin: clamp(16px, 2.7778vw, 48px);
+  --gutter: clamp(12px, 1.3889vw, 28px);
+  --sp-2xs: clamp(4px, 0.3472vw, 8px);
+  --sp-xs: clamp(8px, 0.6944vw, 14px);
+  --sp-sm: clamp(12px, 1.3889vw, 24px);
+  --sp-md: clamp(24px, 2.8vw, 48px);
+  --sp-lg: clamp(44px, 5vw, 88px);
+  --sp-xl: clamp(68px, 7.5vw, 128px);
+
+  /* Sharp architectural geometry (0px corners like crz.studio) */
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+
+  /* Exact crz.studio easings */
+  --ease-crz-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-crz-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --dur-micro: 180ms;
+  --dur-hover: 280ms;
+  --dur-reveal: 650ms;
+  --dur-flash: 600ms;
+}

@@ -90,7 +90,9 @@ node keeper/readBulwark.mjs BTCDEMO      # AMBER, ChaosFeed outlier excluded, pr
 node keeper/chaos.mjs reset --asset BTCDEMO
 
 # 3. One-command end-to-end demo (S1-S4 + non-fatal live oracle check + summary.html)
+# Exports NODE_OPTIONS and nvm/cargo PATH itself; supports --only S1,S2,S3,S4
 bash scripts/demo.sh
+bash scripts/demo.sh --only S1,S3        # run a subset of scenarios
 
 # 4. Launch dashboard (local interactive mode)
 node keeper/server.mjs &                 # localhost signing server (127.0.0.1:8787)
@@ -121,6 +123,13 @@ npm --prefix app run build            # TypeScript check + Vite production bundl
 - **S2 Pool B (`ALICE SAFE`):** `open` `0b4af3e3…eb75e9`, `drop` `3a57e6ae…bb9f95`, auction rejected `#1211` (`HF 1.7700 → 1.7700`).
 - **S3 Pool B (`BLOCKED: NO SECOND SOURCE`):** `supply` `374c0807…2f5db8`, `clear` `d4978f58…beff18`, `spike` `511a6b83…34d524` (RED, `None`, `InvalidAction`).
 - **S4 Pool B (`DEFENDED`, Shield `CA3ESY…4QIY3`):** `supply` `88ad250a…1b057d`, `borrow` `1062f60d…facec0`, `reserve` `b1c0bc85…d939ba`, `crash` `1d1a4e97…18f73f`, `defend` `f5e7f1a0…a0d940` (`HF 1.2750 → 1.6000`).
+
+## Retry & Demo Reliability
+
+- **Shared RPC retry helper (`replay/retry.mjs`, re-exported by `replay/lib.mjs` and `keeper/lib.mjs`):** `withRetry` retries transient network/timeout errors and HTTP `429` / `5xx` (5 attempts, exponential backoff from `1 s` with jitter, capped at `16 s`). Never retries contract errors, simulation errors, failed transactions, or HTTP `4xx` (except `429`).
+- **Safe transaction confirmation (`sendAndConfirmSorobanTx` / `pollTransaction`):** Computes the transaction hash deterministically before `sendTransaction`. On uncertain sends or polling errors, looks up the hash and account sequence first instead of blindly resubmitting with a new sequence number.
+- **Chain-time anchoring (`getChainNowS`):** Caches `latestLedgerCloseTime` for 15 s via `getHealth()` (fallback: `getLatestLedger()`) and sets `timebounds.maxTime = chainNowS + 120` on submitted transactions (and `0` timeout on read-only simulations), preventing `tx_too_late` and skewed feed-freshness checks when the host clock drifts from Stellar Testnet.
+- **Freshness & scenario recovery (`scripts/demo.sh` + `replay/summary.mjs`):** `demo.sh` exports `NODE_OPTIONS` and nvm/cargo `PATH` itself, deletes previous result JSONs for selected scenarios before running, prints per-scenario elapsed time and retry counts, refreshes reference feeds and retries a failing scenario **once**, and runs `summary.mjs --min-time` so missing or stale files exit non-zero.
 
 ## Limitations
 

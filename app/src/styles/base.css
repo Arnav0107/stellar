@@ -1,0 +1,122 @@
+/* ============================================================
+   Bulwark Base Styles — Swiss Editorial Paper & Ink
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+::selection {
+  background: #000000;
+  color: #ffffff;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: none;
+  transition: opacity var(--dur-micro) var(--ease-default);
+}
+
+a:hover {
+  opacity: 0.72;
+}
+
+:focus-visible {
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
+
+code,
+.mono,
+.landing-mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+code {
+  font-size: 0.84em;
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+}
+
+.tabular,
+.hero-price,
+.stat-value,
+.pos-row .mono,
+.band-card-meta,
+table td,
+table th {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes data-flash {
+  0% {
+    background-color: #000000;
+    color: #ffffff;
+  }
+  100% {
+    background-color: transparent;
+    color: inherit;
+  }
+}
+
+.flash-change {
+  animation: data-flash var(--dur-flash) var(--ease-crz-out) both;
+}
+
+@keyframes spin-linear {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  padding: 10px 16px;
+  background: #000000;
+  color: #ffffff;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

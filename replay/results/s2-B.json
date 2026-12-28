@@ -4,10 +4,10 @@
   "pool": "B",
   "poolId": "CCGK53HG4B2YO5IOUBWGGAYBGQQLTIURE4IUSB6QH7GDKYVTUUPOFRO6",
   "oracle": "bulwark_oracle",
-  "ranAt": "2026-12-24T16:25:38.166Z",
+  "ranAt": "2026-12-26T03:32:02.245Z",
   "verdict": "ALICE SAFE",
-  "initialHealthFactor": 1.7699999998938,
-  "afterDropHealthFactor": 1.7699999991504,
+  "initialHealthFactor": 1.7699999999646001,
+  "afterDropHealthFactor": 1.7699999999646001,
   "oraclePriceAfterDrop": 0.118,
   "oracleDiag": {
     "tier": 1,
@@ -16,21 +16,21 @@
       {
         "sourceIndex": 0,
         "priceUsd": 0.0649,
-        "timestampS": 1798129529,
+        "timestampS": 1798275715,
         "status": 2,
         "statusName": "outlier"
       },
       {
         "sourceIndex": 1,
         "priceUsd": 0.118,
-        "timestampS": 1798129309,
+        "timestampS": 1798275520,
         "status": 0,
         "statusName": "used"
       },
       {
         "sourceIndex": 2,
         "priceUsd": 0.118,
-        "timestampS": 1798129319,
+        "timestampS": 1798275530,
         "status": 0,
         "statusName": "used"
       }
@@ -51,7 +51,7 @@
     },
     "availableLiquidity": {
       "tUSTRY": 113003,
-      "tUSDC": 1466078.1337253002,
+      "tUSDC": 1466078.1657669,
       "tXLM": 1100000
     },
     "positions": {
@@ -63,7 +63,7 @@
       "tUSDC": {
         "supply": 0,
         "collateral": 0,
-        "liabilities": 5000.0000024
+        "liabilities": 5000.0000001
       },
       "tXLM": {
         "supply": 0,
@@ -72,42 +72,42 @@
       }
     },
     "totalSupplied": 11800,
-    "totalBorrowed": 5000.0000024,
+    "totalBorrowed": 5000.0000001,
     "totalEffectiveCollateral": 8850,
-    "totalEffectiveLiabilities": 5000.0000024,
-    "borrowCap": 3849.9999976,
-    "borrowLimit": 0.5649717516836158,
-    "healthFactor": 1.7699999991504
+    "totalEffectiveLiabilities": 5000.0000001,
+    "borrowCap": 3849.9999999,
+    "borrowLimit": 0.5649717514237288,
+    "healthFactor": 1.7699999999646001
   },
   "steps": [
     {
-      "ts": "2026-12-24T16:25:16.471Z",
+      "ts": "2026-12-26T03:31:41.035Z",
       "label": "reset_feeds",
       "detail": "Reset chaos_feed, ref_feed_1, ref_feed_2 to true prices (tXLM $0.118, tUSDC $1.00, tUSTRY $1.06)",
       "txCount": 1
     },
     {
-      "ts": "2026-12-24T16:25:27.273Z",
+      "ts": "2026-12-26T03:31:51.247Z",
       "label": "open_alice_position",
-      "txHash": "0b4af3e3f85e9968d9d314b842386684e98f57475613d024efabf7a111eb75e9",
-      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0b4af3e3f85e9968d9d314b842386684e98f57475613d024efabf7a111eb75e9",
+      "txHash": "5bb49a3727a0805eb77ea692d9b360dfdbc1b441d00a98684df2158743f6efe5",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/5bb49a3727a0805eb77ea692d9b360dfdbc1b441d00a98684df2158743f6efe5",
       "detail": "Alice supplied 100,000 tXLM & borrowed 5,000 tUSDC (HF=1.7700)",
-      "healthFactor": 1.7699999998938
+      "healthFactor": 1.7699999999646001
     },
     {
-      "ts": "2026-12-24T16:25:35.532Z",
+      "ts": "2026-12-26T03:32:00.258Z",
       "label": "drop_thin_feed",
-      "txHash": "3a57e6ae050ff1de74e611eac688aa269e5cbc308a965faa8db1f14368bb9f95",
-      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/3a57e6ae050ff1de74e611eac688aa269e5cbc308a965faa8db1f14368bb9f95",
-      "otherTxHash": "33256657d3d4d4a5c7421c5e7cac0e640f14d3c1721a115ad1af00c10b3cdf6b",
+      "txHash": "03021606f13d555b69a2fb734e4d5ee494b9319ba5805b01a550d590383d5f04",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/03021606f13d555b69a2fb734e4d5ee494b9319ba5805b01a550d590383d5f04",
+      "otherTxHash": "1c8424d5b5902fd041b185526c159aeaa78bb11db1ccbbec8b757893b6097807",
       "detail": "Dropped chaos_feed tXLM price by 45% ($0.118 -> $0.0649)"
     },
     {
-      "ts": "2026-12-24T16:25:37.424Z",
+      "ts": "2026-12-26T03:32:01.691Z",
       "label": "inspect_after_drop",
       "detail": "Pool sees tXLM=$0.1180, Alice HF=1.7700, Bulwark tier=AMBER",
       "tXlmPrice": 0.118,
-      "healthFactor": 1.7699999991504,
+      "healthFactor": 1.7699999999646001,
       "oracleDiag": {
         "tier": 1,
         "tierName": "AMBER",
@@ -115,21 +115,21 @@
           {
             "sourceIndex": 0,
             "priceUsd": 0.0649,
-            "timestampS": 1798129529,
+            "timestampS": 1798275715,
             "status": 2,
             "statusName": "outlier"
           },
           {
             "sourceIndex": 1,
             "priceUsd": 0.118,
-            "timestampS": 1798129309,
+            "timestampS": 1798275520,
             "status": 0,
             "statusName": "used"
           },
           {
             "sourceIndex": 2,
             "priceUsd": 0.118,
-            "timestampS": 1798129319,
+            "timestampS": 1798275530,
             "status": 0,
             "statusName": "used"
           }
@@ -137,7 +137,7 @@
       }
     },
     {
-      "ts": "2026-12-24T16:25:38.165Z",
+      "ts": "2026-12-26T03:32:02.243Z",
       "label": "liquidation_auction",
       "detail": "Liquidation auction failed: Simulation failed: HostError: Error(Contract, #1211)"
     }

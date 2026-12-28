@@ -1,8 +1,24 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/inter-tight";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/space-mono/latin-400.css";
+import "@fontsource/space-mono/latin-700.css";
 import "./index.css";
 import App from "./App";
 import { LandingPage } from "./components/LandingPage";
+import type { DashboardTab } from "./components/TopBar";
+
+function parseAppTab(hash: string): DashboardTab {
+  if (!hash.startsWith("#/app?")) return "oracle";
+  const params = new URLSearchParams(hash.slice("#/app?".length));
+  const t = params.get("tab");
+  if (t === "replay" || t === "shield" || t === "oracle") return t;
+  return "oracle";
+}
 
 function Router() {
   const [hash, setHash] = useState(() => window.location.hash);
@@ -14,7 +30,7 @@ function Router() {
   }, []);
 
   if (hash === "#/app" || hash.startsWith("#/app?")) {
-    return <App />;
+    return <App initialTab={parseAppTab(hash)} />;
   }
   return <LandingPage />;
 }

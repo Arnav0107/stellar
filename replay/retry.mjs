@@ -72,6 +72,49 @@ export function resetRetryCount() {
   totalRetries = 0;
 }
 
+const chainTimeCache = new WeakMap();
+
+/**
+ * Return the current ledger Unix timestamp (seconds), cached for 15 s per RPC server.
+ * Uses `getHealth()` (lightweight, wrapped in `withRetry`), falling back to `getLatestLedger()`
+ * and finally local clock. Prevents `tx_too_late` and skewed freshness checks when the host
+ * clock drifts from Stellar Testnet.
+ */
+export async function getChainNowS(server, opts = {}) {
+  const { cacheTtlMs = 15_000, retryOpts = {} } = opts;
+  const localMs = Date.now();
+  if (server && typeof server === "object") {
+    const cached = chainTimeCache.get(server);
+    if (cached && localMs - cached.fetchedAtMs < cacheTtlMs) {
+      return cached.closeTimeS + Math.floor((localMs - cached.fetchedAtMs) / 1000);
+    }
+  }
+  let closeTimeS = null;
+  if (typeof server?.getHealth === "function") {
+    const h = await withRetry(() => server.getHealth(), {
+      label: "getHealth",
+      ...retryOpts,
+    });
+    const t = Number(h?.latestLedgerCloseTime);
+    if (Number.isFinite(t) && t > 0) closeTimeS = Math.floor(t);
+  }
+  if (closeTimeS === null && typeof server?.getLatestLedger === "function") {
+    const l = await withRetry(() => server.getLatestLedger(), {
+      label: "getLatestLedger",
+      ...retryOpts,
+    });
+    const t = Number(l?.closeTime);
+    if (Number.isFinite(t) && t > 0) closeTimeS = Math.floor(t);
+  }
+  if (closeTimeS === null) {
+    return Math.floor(localMs / 1000);
+  }
+  if (server && typeof server === "object") {
+    chainTimeCache.set(server, { closeTimeS, fetchedAtMs: localMs });
+  }
+  return closeTimeS;
+}
+
 export function extractHttpStatus(err) {
   const candidates = [
     err?.status,
