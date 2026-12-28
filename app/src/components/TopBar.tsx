@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { ArrowRight, Menu, RefreshCw, X } from "lucide-react";
 
 export type DashboardTab = "oracle" | "replay" | "shield";
@@ -32,6 +32,12 @@ const NAV_ITEMS: NavItem[] = [
   { id: "run-it", label: "Run it", href: "#run-it", sectionId: "run-it" },
 ];
 
+const LANDING_SCROLL_TARGETS: Array<{ id: string; sectionId: string }> = [
+  { id: "replay", sectionId: "work" },
+  { id: "proof", sectionId: "proof" },
+  { id: "run-it", sectionId: "run-it" },
+];
+
 export function TopBar({
   mode,
   activeTab = "oracle",
@@ -44,43 +50,42 @@ export function TopBar({
 }: TopBarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeLandingId, setActiveLandingId] = useState("replay");
+  const [activeLandingId, setActiveLandingId] = useState<string>("replay");
 
   useEffect(() => {
-    const threshold = mode === "landing" ? Math.max(120, window.innerHeight - 110) : 20;
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+    const computeNavState = () => {
+      const y = window.scrollY;
+      const threshold = mode === "landing" ? Math.max(120, window.innerHeight - 90) : 20;
+      setScrolled(y > threshold);
+
+      if (mode !== "landing") return;
+
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll > 0 && y >= maxScroll - 60) {
+        setActiveLandingId("run-it");
+        return;
+      }
+
+      // Deterministic scroll-spy line at 32% of viewport height — no IntersectionObserver dead zones!
+      const probeY = window.innerHeight * 0.32;
+      let nextActive = "replay";
+      for (const entry of LANDING_SCROLL_TARGETS) {
+        const el = document.getElementById(entry.sectionId);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= probeY) {
+          nextActive = entry.id;
+        }
+      }
+      setActiveLandingId(nextActive);
     };
-  }, [mode]);
 
-  useEffect(() => {
-    if (mode !== "landing") return;
-    const ids = ["work", "proof", "run-it"];
-    const els = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-    if (els.length === 0 || typeof IntersectionObserver === "undefined") return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const hit = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!hit) return;
-        const id = hit.target.id;
-        if (id === "work") setActiveLandingId("replay");
-        else if (id === "proof") setActiveLandingId("proof");
-        else if (id === "run-it") setActiveLandingId("run-it");
-      },
-      { rootMargin: "-20% 0px -55% 0px", threshold: [0.05, 0.25] }
-    );
-    for (const el of els) io.observe(el);
-    return () => io.disconnect();
+    computeNavState();
+    window.addEventListener("scroll", computeNavState, { passive: true });
+    window.addEventListener("resize", computeNavState, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", computeNavState);
+      window.removeEventListener("resize", computeNavState);
+    };
   }, [mode]);
 
   useEffect(() => {
@@ -137,31 +142,38 @@ export function TopBar({
             BWK.
           </a>
 
-          {/* Zone 2: Signature crz.studio stacked vertical links */}
-          <nav className="crz-nav-stack" aria-label="Primary navigation">
-            {NAV_ITEMS.map((item) => {
-              const isActive = currentId === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  onClick={(e) => handleItemClick(e, item)}
-                  className={`crz-nav-item ${isActive ? "is-active" : ""}`}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId={mode === "dashboard" ? "crz-dash-dot" : "crz-land-dot"}
-                      className="crz-nav-dot"
-                      transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{item.label}</span>
-                </a>
-              );
-            })}
-          </nav>
+          {/* Zone 2: Sleek centered horizontal nav with smooth sliding underline */}
+          <LayoutGroup id={`crz-nav-${mode}`}>
+            <nav className="crz-nav-stack" aria-label="Primary navigation">
+              {NAV_ITEMS.map((item) => {
+                const isActive = currentId === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    onClick={(e) => handleItemClick(e, item)}
+                    className={`crz-nav-item ${isActive ? "is-active" : ""}`}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="crz-active-underline"
+                        className="crz-nav-underline"
+                        transition={{
+                          type: "spring",
+                          stiffness: 420,
+                          damping: 34,
+                          mass: 0.7,
+                        }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
+          </LayoutGroup>
 
           {/* Zone 3: Split rectangular CRZ button + dashboard controls */}
           <div className="crz-nav-right">
