@@ -5,6 +5,7 @@ import { BUNDLED_RESULTS, BUNDLED_SHIELD } from "../bundledResults";
 import { DEPLOYMENT } from "../oracle";
 import { ReplayResultJson, getExtendedDeployment } from "../replay";
 import { TopBar } from "./TopBar";
+import { FluidIntro } from "./FluidIntro";
 import { CountUp, Magnetic, useReducedMotion } from "./MotionPrimitives";
 
 const GITHUB_URL = "https://github.com/sscodings/stellar";
@@ -419,6 +420,7 @@ export function LandingPage() {
 
   return (
     <div ref={rootRef} className="crz-page" id="top">
+      <FluidIntro />
       <a href="#crz-main" className="skip-link">
         Skip to content
       </a>

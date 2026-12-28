@@ -56,9 +56,13 @@ async function main() {
       if (m.type() === "error") consoleErrors.push(m.text());
     });
 
-    // 1. Landing hero (1440px)
-    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(1000);
+    // 0. Black fluid start animation frames + 1. Landing hero (1440px)
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(420);
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-00-fluid-intro-start.png") });
+    await page.waitForTimeout(960);
+    await page.screenshot({ path: path.join(OUT_DIR, "crz-00-fluid-intro-wave.png") });
+    await page.waitForTimeout(1050);
     await checkOverflow(page, "landing-1440");
     await page.screenshot({ path: path.join(OUT_DIR, "crz-01-landing-hero.png") });
 
@@ -153,7 +157,7 @@ async function main() {
     const mobCtx = await browser.newContext({ viewport: { width: 400, height: 844 } });
     const mobPage = await mobCtx.newPage();
     await mobPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-    await mobPage.waitForTimeout(800);
+    await mobPage.waitForTimeout(2300);
     await checkOverflow(mobPage, "landing-400");
     await mobPage.screenshot({ path: path.join(OUT_DIR, "crz-09-mobile-landing.png") });
 
