@@ -6,6 +6,7 @@ import { DEPLOYMENT } from "../oracle";
 import { ReplayResultJson, getExtendedDeployment } from "../replay";
 import { TopBar } from "./TopBar";
 import { FluidIntro } from "./FluidIntro";
+import { FluidShaderCanvas } from "./FluidShaderCanvas";
 import { CountUp, Magnetic, useReducedMotion } from "./MotionPrimitives";
 
 const GITHUB_URL = "https://github.com/sscodings/stellar";
@@ -428,8 +429,9 @@ export function LandingPage() {
       <TopBar mode="landing" />
 
       <main id="crz-main">
-        {/* 1. Monumental Swiss Paper Hero */}
-        <section className="crz-hero" aria-label="Bulwark introduction">
+        {/* 1. Full-Bleed Interactive Black Fluid WebGL Hero */}
+        <section className="crz-hero crz-hero-fluid" aria-label="Bulwark introduction">
+          <FluidShaderCanvas variant="hero" />
           <div className="crz-hero-grid">
             <div className="crz-hero-top">
               <div className="crz-hero-lead">

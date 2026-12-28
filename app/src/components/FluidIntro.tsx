@@ -2,22 +2,26 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, animate, motion } from "motion/react";
 import { useReducedMotion } from "./MotionPrimitives";
 
-// Module-level flag: plays on every fresh page load/refresh, skipped on SPA return from #/app
 let hasPlayedIntro = false;
+const LETTERS = ["B", "U", "L", "W", "A", "R", "K"];
 
 interface FluidIntroProps {
   onComplete?: () => void;
 }
 
 /**
- * Viscous black fluid opening curtain inspired by crz.studio's monochrome ink intro.
- * Uses pure GPU-composited SVG bezier waves + soft graphite liquid sheen (zero WebGL bloat).
- * Automatically skipped when `prefers-reduced-motion: reduce` is active.
+ * CRZ.STUDIO-faithful opening sequence:
+ * 1. Pure #ffffff canvas with massive bottom-aligned BULWARK.
+ * 2. Tracking `0% → 100%` counter riding above the rising wordmark.
+ * 3. Each letter rises staggered from a clipped baseline mask carrying liquid
+ *    black/obsidian fluid energy inside the letterform, solidifying to crisp ink at 100%.
+ * 4. Smoothly sweeps upward in a viscous black-ink wipe to reveal the live interactive
+ *    WebGL fBM black fluid hero beneath.
  */
 export function FluidIntro({ onComplete }: FluidIntroProps) {
   const reducedMotion = useReducedMotion();
   const [visible, setVisible] = useState(() => !reducedMotion && !hasPlayedIntro);
-  const [exiting, setExiting] = useState(false);
+  const [phase, setPhase] = useState<"loading" | "pour" | "done">("loading");
   const [pct, setPct] = useState(0);
 
   useEffect(() => {
@@ -31,40 +35,43 @@ export function FluidIntro({ onComplete }: FluidIntroProps) {
     document.body.style.overflow = "hidden";
 
     const controls = animate(0, 100, {
-      duration: 1.15,
+      duration: 1.45,
       ease: [0.65, 0, 0.35, 1],
       onUpdate: (v) => setPct(Math.round(v)),
       onComplete: () => {
         setPct(100);
-        setExiting(true);
-        document.body.style.overflow = "";
+        setPhase("pour");
       },
     });
 
-    const hideTimer = window.setTimeout(() => {
+    const revealTimer = window.setTimeout(() => {
+      setPhase("done");
+      document.body.style.overflow = "";
+    }, 1820);
+
+    const endTimer = window.setTimeout(() => {
       hasPlayedIntro = true;
       setVisible(false);
       onComplete?.();
-    }, 2200);
+    }, 2680);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         controls.stop();
-        window.clearTimeout(hideTimer);
+        window.clearTimeout(revealTimer);
+        window.clearTimeout(endTimer);
+        hasPlayedIntro = true;
         document.body.style.overflow = "";
-        setExiting(true);
-        window.setTimeout(() => {
-          hasPlayedIntro = true;
-          setVisible(false);
-          onComplete?.();
-        }, 350);
+        setVisible(false);
+        onComplete?.();
       }
     };
     window.addEventListener("keydown", onKey);
 
     return () => {
       controls.stop();
-      window.clearTimeout(hideTimer);
+      window.clearTimeout(revealTimer);
+      window.clearTimeout(endTimer);
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
@@ -72,91 +79,64 @@ export function FluidIntro({ onComplete }: FluidIntroProps) {
 
   if (reducedMotion || !visible) return null;
 
+  // How many letters have risen based on live percentage
+  const trackX = `${Math.min(92, Math.max(0, pct * 0.9))}%`;
+
   return (
     <AnimatePresence>
       {visible && (
         <motion.div
-          className={`fluid-intro ${exiting ? "is-exiting" : ""}`}
+          className={`crz-loader ${phase === "pour" ? "is-pour" : ""} ${phase === "done" ? "is-done" : ""}`}
           aria-hidden="true"
-          initial={{ y: "0%" }}
-          animate={exiting ? { y: "-128%" } : { y: "0%" }}
-          transition={{ duration: 0.92, ease: [0.76, 0, 0.24, 1] }}
+          animate={
+            phase === "done"
+              ? { clipPath: "inset(0% 0% 100% 0%)" }
+              : { clipPath: "inset(0% 0% 0% 0%)" }
+          }
+          transition={{ duration: 0.82, ease: [0.76, 0, 0.24, 1] }}
         >
-          {/* Main liquid obsidian body */}
-          <div className="fluid-body">
-            {/* Ambient drifting liquid ink lobes */}
-            <div className="fluid-lobes">
-              <div className="fluid-lobe fluid-lobe-1" />
-              <div className="fluid-lobe fluid-lobe-2" />
-              <div className="fluid-lobe fluid-lobe-3" />
-            </div>
+          {/* Rising liquid black curtain that floods behind the letters right before reveal */}
+          <motion.div
+            className="crz-loader-flood"
+            initial={{ y: "102%" }}
+            animate={phase === "pour" || phase === "done" ? { y: "0%" } : { y: "102%" }}
+            transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+          />
 
-            {/* Subtle SVG turbulence grain sheen for tactile fluid surface */}
-            <svg className="fluid-grain" width="100%" height="100%" aria-hidden="true">
-              <filter id="bwk-fluid-noise">
-                <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.72"
-                  numOctaves="2"
-                  stitchTiles="stitch"
-                />
-                <feColorMatrix type="saturate" values="0" />
-              </filter>
-              <rect width="100%" height="100%" filter="url(#bwk-fluid-noise)" opacity="0.065" />
-            </svg>
-
-            {/* Centered crisp Swiss loader frame */}
+          <div className="crz-loader-stage">
             <motion.div
-              className="fluid-center"
-              animate={exiting ? { y: -36, opacity: 0 } : { y: 0, opacity: 1 }}
-              transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1] }}
+              className="crz-loader-pct-track"
+              animate={phase === "pour" ? { opacity: 0, y: -12 } : { opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
             >
-              <div className="fluid-word">BULWARK</div>
-              <div className="fluid-meta-row">
-                <span className="fluid-brand">BWK.</span>
-                <span className="fluid-pct mono">{String(pct).padStart(3, "0")}%</span>
-              </div>
-              <div className="fluid-bar-track">
-                <div
-                  className="fluid-bar-fill"
-                  style={{ transform: `scaleX(${pct / 100})` }}
-                />
-              </div>
+              <span className="crz-loader-pct mono" style={{ left: trackX }}>
+                {pct}%
+              </span>
             </motion.div>
-          </div>
 
-          {/* Trailing organic black fluid wave edge */}
-          <svg
-            className="fluid-wave"
-            viewBox="0 0 1440 220"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <motion.path
-              fill="#000000"
-              initial={{
-                d: "M0,0 L1440,0 L1440,18 C1180,58 920,4 700,40 C460,76 210,12 0,48 Z",
-              }}
-              animate={
-                exiting
-                  ? {
-                      d: "M0,0 L1440,0 L1440,86 C1160,218 890,72 640,174 C380,224 190,104 0,148 Z",
-                    }
-                  : {
-                      d: [
-                        "M0,0 L1440,0 L1440,18 C1180,58 920,4 700,40 C460,76 210,12 0,48 Z",
-                        "M0,0 L1440,0 L1440,42 C1120,10 880,68 620,26 C370,0 180,62 0,24 Z",
-                        "M0,0 L1440,0 L1440,18 C1180,58 920,4 700,40 C460,76 210,12 0,48 Z",
-                      ],
-                    }
-              }
-              transition={
-                exiting
-                  ? { duration: 0.85, ease: [0.65, 0, 0.35, 1] }
-                  : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
-              }
-            />
-          </svg>
+            <div className="crz-loader-word" aria-hidden="true">
+              {LETTERS.map((ch, i) => {
+                const startAt = i * 11;
+                const localProgress = Math.max(0, Math.min(1, (pct - startAt) / 28));
+                // Smooth cubic ease-out per letter
+                const eased = 1 - Math.pow(1 - localProgress, 3);
+                const ty = (1 - eased) * 108;
+                return (
+                  <span key={`${ch}-${i}`} className="crz-loader-mask">
+                    <span
+                      className={`crz-loader-char ${pct >= 98 ? "is-solid" : ""}`}
+                      style={{
+                        transform: `translate3d(0, ${ty.toFixed(2)}%, 0)`,
+                        color: phase === "pour" || phase === "done" ? "#ffffff" : undefined,
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

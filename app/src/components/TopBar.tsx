@@ -47,11 +47,16 @@ export function TopBar({
   const [activeLandingId, setActiveLandingId] = useState("replay");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const threshold = mode === "landing" ? Math.max(120, window.innerHeight - 110) : 20;
+    const onScroll = () => setScrolled(window.scrollY > threshold);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [mode]);
 
   useEffect(() => {
     if (mode !== "landing") return;
@@ -123,7 +128,9 @@ export function TopBar({
 
   return (
     <>
-      <header className={`crz-nav ${scrolled || mode === "dashboard" ? "is-solid" : ""}`}>
+      <header
+        className={`crz-nav ${mode === "landing" && !scrolled ? "is-on-dark" : "is-solid"}`}
+      >
         <div className="crz-nav-inner">
           {/* Zone 1: Tight Swiss Wordmark */}
           <a href="#/" className="crz-wordmark" aria-label="Bulwark Home">
