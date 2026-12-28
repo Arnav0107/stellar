@@ -147,6 +147,7 @@ export function LandingPage() {
   const reducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const heroWordRef = useRef<HTMLHeadingElement | null>(null);
+  const footerWordRef = useRef<HTMLDivElement | null>(null);
   const showcaseWordRef = useRef<HTMLDivElement | null>(null);
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
@@ -269,6 +270,24 @@ export function LandingPage() {
               ease: "none",
               repeat: -1,
             });
+          }
+
+          if (footerWordRef.current) {
+            gsap.fromTo(
+              footerWordRef.current,
+              { yPercent: 22, opacity: 0.35 },
+              {
+                yPercent: 0,
+                opacity: 1,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: ".crz-footer-fluid",
+                  start: "top bottom",
+                  end: "bottom bottom",
+                  scrub: 0.5,
+                },
+              }
+            );
           }
         }, rootRef);
 
@@ -791,16 +810,57 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="crz-footer">
-        <div className="crz-container crz-footer-inner">
-          <span className="crz-footer-word">BWK.</span>
-          <div className="crz-footer-links">
-            <a href="#/app?tab=oracle">Oracle</a>
-            <a href="#/app?tab=replay">Replay</a>
-            <a href="#/app?tab=shield">Shield</a>
-            <a href={GITHUB_URL} target="_blank" rel="noreferrer">GitHub ↗</a>
+      <footer className="crz-footer crz-footer-fluid" aria-label="Closing call to action">
+        <FluidShaderCanvas variant="hero" />
+        <div className="crz-footer-grid">
+          <div className="crz-footer-top">
+            <div className="crz-footer-lead">
+              <p className="crz-hero-eyebrow">
+                Stellar Testnet · Open Source · MIT License
+              </p>
+              <h2 className="crz-footer-statement">
+                Inspect every source, replay the attack, and verify on-chain.
+              </h2>
+            </div>
+
+            <div className="crz-hero-actions">
+              <Magnetic>
+                <a href="#/app?tab=oracle" className="crz-split-btn crz-split-lg">
+                  <span className="crz-split-label">Launch live dashboard</span>
+                  <span className="crz-split-arrow" aria-hidden="true">
+                    <ArrowRight size={16} strokeWidth={2} />
+                  </span>
+                </a>
+              </Magnetic>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="crz-underline-link"
+              >
+                View source on GitHub <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            </div>
           </div>
-          <span className="mono crz-footer-note">MIT · Stellar Testnet · Unaudited</span>
+
+          <div className="crz-footer-bottom">
+            <div className="crz-footer-bar">
+              <span className="crz-footer-word">BWK.</span>
+              <div className="crz-footer-links">
+                <a href="#/app?tab=oracle">Oracle</a>
+                <a href="#/app?tab=replay">Replay</a>
+                <a href="#/app?tab=shield">Shield</a>
+                <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                  Back to top ↑
+                </a>
+              </div>
+              <span className="mono crz-footer-note">MIT · Stellar Testnet · Unaudited</span>
+            </div>
+
+            <div ref={footerWordRef} className="crz-mega-word crz-footer-mega" aria-hidden="true">
+              BULWARK
+            </div>
+          </div>
         </div>
       </footer>
     </div>

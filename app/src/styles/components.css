@@ -1243,35 +1243,133 @@
   -webkit-text-stroke: 0;
 }
 
-/* Footer */
+/* Footer — Matching Interactive Black Fluid WebGL Closing Band */
 .crz-footer {
   padding: 32px 0 40px;
 }
 
-.crz-footer-inner {
+.crz-footer-fluid {
+  position: relative;
+  min-height: 78svh;
+  padding: clamp(56px, 7vw, 96px) var(--margin) 18px;
+  background: #040405;
+  color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.crz-footer-grid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 56px;
+}
+
+.crz-footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: end;
+  gap: 32px;
+}
+
+.crz-footer-fluid .crz-hero-eyebrow {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.crz-footer-statement {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.05em;
+  max-width: 20ch;
+  color: #ffffff;
+}
+
+.crz-footer-fluid .crz-split-btn {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+.crz-footer-fluid .crz-split-label {
+  color: #000000;
+}
+
+.crz-footer-fluid .crz-split-btn:hover .crz-split-label {
+  background: #e8e8e8;
+}
+
+.crz-footer-fluid .crz-split-arrow {
+  background: #000000;
+  color: #ffffff;
+}
+
+.crz-footer-fluid .crz-underline-link {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.75);
+}
+
+.crz-footer-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.crz-footer-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .crz-footer-word {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.05em;
+  color: #ffffff;
 }
 
 .crz-footer-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 22px;
   font-size: 14px;
   font-weight: 500;
 }
 
+.crz-footer-links a {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.crz-footer-links a:hover {
+  color: #ffffff;
+  opacity: 1;
+}
+
 .crz-footer-note {
   font-size: 11.5px;
-  color: var(--dim);
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.crz-footer-mega {
+  color: #ffffff;
+}
+
+@media (max-width: 860px) {
+  .crz-footer-fluid {
+    min-height: 66svh;
+  }
+  .crz-footer-top {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Swiss Drafting Grid Background */
