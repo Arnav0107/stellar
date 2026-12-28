@@ -839,21 +839,22 @@
   height: 100%;
   background: #000000;
   transform-origin: left center;
-  transition: transform 80ms linear;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Poster Showcase Strip — crisp, slightly shrunk, all 4 cards 100% unclipped */
+/* Poster Showcase Strip — generous full-width fit with silky stagger, zero clipping */
 .crz-poster-wrap {
   position: relative;
   overflow: hidden;
-  padding: 0 var(--margin) var(--sp-md);
+  padding: 0 var(--margin) var(--sp-lg);
 }
 
 .crz-poster-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(12px, 1.4vw, 20px);
-  max-width: 1320px;
+  gap: clamp(14px, 1.45vw, 22px);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   position: relative;
   z-index: 1;
@@ -865,16 +866,16 @@
     align-items: start;
   }
   .crz-poster-pos-0 {
-    margin-top: 16px;
+    margin-top: 22px;
   }
   .crz-poster-pos-1 {
     margin-top: 0;
   }
   .crz-poster-pos-2 {
-    margin-top: 24px;
+    margin-top: 30px;
   }
   .crz-poster-pos-3 {
-    margin-top: 8px;
+    margin-top: 10px;
   }
 }
 
@@ -888,12 +889,17 @@
   border: 1px solid var(--line);
   background: #ffffff;
   color: #000000;
-  transition: border-color var(--dur-hover) var(--ease-crz-out), transform var(--dur-hover) var(--ease-crz-out);
+  will-change: transform;
+  transition:
+    border-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .crz-poster-card:hover {
   border-color: #000000;
-  transform: translateY(-3px);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08);
   opacity: 1;
 }
 
@@ -908,10 +914,15 @@
   width: 100%;
   height: 100%;
   display: block;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.crz-poster-card:hover .poster-svg {
+  transform: scale(1.03);
 }
 
 .crz-poster-info {
-  padding: 12px 13px;
+  padding: 15px 16px;
 }
 
 .crz-poster-top {
@@ -919,46 +930,47 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 
 .crz-poster-verdict {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10px;
   color: #000000;
   font-weight: 700;
 }
 
 .crz-poster-info h3 {
   margin: 0;
-  font-size: 19px;
+  font-size: clamp(19px, 1.45vw, 23px);
   font-weight: 500;
   letter-spacing: -0.04em;
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .crz-poster-info p {
-  margin: 4px 0 0;
-  font-size: 12.5px;
+  margin: 5px 0 0;
+  font-size: 13px;
   color: var(--muted);
 }
 
 .crz-showcase-overlay {
   position: relative;
-  margin-top: 10px;
+  margin-top: 16px;
   z-index: 0;
   pointer-events: none;
-  font-size: clamp(54px, 12vw, 172px);
+  font-size: clamp(58px, 13.5vw, 192px);
   font-weight: 700;
   letter-spacing: -0.06em;
-  line-height: 0.86;
+  line-height: 0.85;
   color: transparent;
   -webkit-text-stroke: 1.5px #dcdcdc;
   white-space: nowrap;
   text-align: center;
   user-select: none;
+  will-change: transform;
 }
 
 /* Band 3: Full-Height Hairline 3-Column Pillars (exact crz.studio!) */

@@ -162,9 +162,9 @@ export function TopBar({
                         className="crz-nav-underline"
                         transition={{
                           type: "spring",
-                          stiffness: 420,
-                          damping: 34,
-                          mass: 0.7,
+                          stiffness: 280,
+                          damping: 32,
+                          mass: 0.85,
                         }}
                         aria-hidden="true"
                       />

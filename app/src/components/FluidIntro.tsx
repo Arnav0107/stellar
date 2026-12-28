@@ -93,7 +93,7 @@ export function FluidIntro({ onComplete }: FluidIntroProps) {
               ? { clipPath: "inset(0% 0% 100% 0%)" }
               : { clipPath: "inset(0% 0% 0% 0%)" }
           }
-          transition={{ duration: 0.82, ease: [0.76, 0, 0.24, 1] }}
+          transition={{ duration: 1.05, ease: [0.77, 0, 0.175, 1] }}
         >
           {/* Rising liquid black curtain that floods behind the letters right before reveal */}
           <motion.div

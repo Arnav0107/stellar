@@ -198,22 +198,24 @@ export function LandingPage() {
         gsap.registerPlugin(ScrollTrigger);
 
         const lenis = new Lenis({
-          duration: 1.0,
+          duration: 1.25,
           easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
           smoothWheel: true,
+          wheelMultiplier: 0.9,
+          touchMultiplier: 1.1,
         });
 
-        let rafId = 0;
+        // Drive Lenis and ScrollTrigger from ONE unified GSAP ticker to eliminate micro-jitter
         const onLenisScroll = () => ScrollTrigger.update();
         lenis.on("scroll", onLenisScroll);
-        const raf = (time: number) => {
-          lenis.raf(time);
-          rafId = window.requestAnimationFrame(raf);
+        const tickerFn = (time: number) => {
+          lenis.raf(time * 1000);
         };
-        rafId = window.requestAnimationFrame(raf);
+        gsap.ticker.add(tickerFn);
+        gsap.ticker.lagSmoothing(0);
 
         destroyLenis = () => {
-          window.cancelAnimationFrame(rafId);
+          gsap.ticker.remove(tickerFn);
           lenis.off("scroll", onLenisScroll);
           lenis.destroy();
         };
@@ -228,7 +230,7 @@ export function LandingPage() {
                 trigger: ".crz-hero",
                 start: "top top",
                 end: "bottom top",
-                scrub: 0.4,
+                scrub: 1.1,
               },
             });
           }
@@ -236,40 +238,40 @@ export function LandingPage() {
           if (showcaseWordRef.current) {
             gsap.fromTo(
               showcaseWordRef.current,
-              { xPercent: -6 },
+              { xPercent: -4.5 },
               {
-                xPercent: 6,
+                xPercent: 4.5,
                 ease: "none",
                 scrollTrigger: {
                   trigger: ".crz-poster-wrap",
                   start: "top bottom",
                   end: "bottom top",
-                  scrub: 0.6,
+                  scrub: 1.1,
                 },
               }
             );
           }
 
-          // Image 1 signature: floated thumbnail clip-reveal + subtle scale settle
+          // Image 1 signature: floated thumbnail clip-reveal + silky scale settle
           if (studioThumbRef.current) {
             gsap.fromTo(
               studioThumbRef.current,
-              { clipPath: "inset(100% 0% 0% 0%)", scale: 1.08 },
+              { clipPath: "inset(100% 0% 0% 0%)", scale: 1.06 },
               {
                 clipPath: "inset(0% 0% 0% 0%)",
                 scale: 1,
-                duration: 0.9,
-                ease: "power3.out",
+                duration: 1.05,
+                ease: "expo.out",
                 scrollTrigger: {
                   trigger: ".crz-studio-section",
-                  start: "top 78%",
+                  start: "top 80%",
                   once: true,
                 },
               }
             );
           }
 
-          // Image 1 signature: scrubbed word-by-word ink opacity reveal
+          // Image 1 signature: buttery scrubbed word-by-word ink opacity reveal
           if (studioTextRef.current) {
             const words = studioTextRef.current.querySelectorAll(".crz-scrub-word");
             if (words.length > 0) {
@@ -278,31 +280,31 @@ export function LandingPage() {
                 { opacity: 0.16 },
                 {
                   opacity: 1,
-                  stagger: 0.04,
+                  stagger: 0.035,
                   ease: "none",
                   scrollTrigger: {
                     trigger: ".crz-studio-section",
-                    start: "top 78%",
-                    end: "bottom 58%",
-                    scrub: 0.55,
+                    start: "top 82%",
+                    end: "bottom 56%",
+                    scrub: 1.05,
                   },
                 }
               );
             }
           }
 
-          // Gentle vertical scroll-linked depth drift — keeps all 4 cards 100% unclipped inside the viewport
+          // Silky vertical parallax depth drift — fills full viewport width with zero clipping
           if (galleryTrackRef.current && window.innerWidth >= 1024) {
             const cards = galleryTrackRef.current.querySelectorAll(".crz-poster-card");
             cards.forEach((card, idx) => {
               gsap.to(card, {
-                y: idx % 2 === 0 ? -12 : 12,
+                y: idx % 2 === 0 ? -16 : 16,
                 ease: "none",
                 scrollTrigger: {
                   trigger: ".crz-work-section",
-                  start: "top 75%",
-                  end: "bottom 20%",
-                  scrub: 0.6,
+                  start: "top 80%",
+                  end: "bottom 15%",
+                  scrub: 1.15,
                   onUpdate:
                     idx === 0
                       ? (self) => {
@@ -314,20 +316,20 @@ export function LandingPage() {
             });
           }
 
-          // Staggered vertical reveal on each gallery poster card
+          // Smooth staggered entrance on gallery poster cards
           gsap.fromTo(
             ".crz-poster-card",
-            { y: 36, clipPath: "inset(14% 0% 0% 0%)" },
+            { y: 32, clipPath: "inset(10% 0% 0% 0%)" },
             {
               y: 0,
               clipPath: "inset(0% 0% 0% 0%)",
-              duration: 0.75,
-              stagger: 0.09,
-              ease: "power3.out",
+              duration: 0.9,
+              stagger: 0.08,
+              ease: "expo.out",
               clearProps: "transform,clipPath",
               scrollTrigger: {
                 trigger: ".crz-poster-wrap",
-                start: "top 82%",
+                start: "top 85%",
                 once: true,
               },
             }
@@ -335,17 +337,17 @@ export function LandingPage() {
 
           gsap.fromTo(
             ".crz-pillar",
-            { y: 24, opacity: 0 },
+            { y: 26, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.65,
-              stagger: 0.08,
-              ease: "power3.out",
+              duration: 0.85,
+              stagger: 0.1,
+              ease: "expo.out",
               clearProps: "transform",
               scrollTrigger: {
                 trigger: ".crz-pillars",
-                start: "top 82%",
+                start: "top 84%",
                 once: true,
               },
             }
@@ -354,7 +356,7 @@ export function LandingPage() {
           if (marqueeTrackRef.current) {
             gsap.to(marqueeTrackRef.current, {
               xPercent: -50,
-              duration: 28,
+              duration: 34,
               ease: "none",
               repeat: -1,
             });
@@ -363,7 +365,7 @@ export function LandingPage() {
           if (footerWordRef.current) {
             gsap.fromTo(
               footerWordRef.current,
-              { yPercent: 22, opacity: 0.35 },
+              { yPercent: 20, opacity: 0.35 },
               {
                 yPercent: 0,
                 opacity: 1,
@@ -372,7 +374,7 @@ export function LandingPage() {
                   trigger: ".crz-footer-fluid",
                   start: "top bottom",
                   end: "bottom bottom",
-                  scrub: 0.5,
+                  scrub: 1.1,
                 },
               }
             );
