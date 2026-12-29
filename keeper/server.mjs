@@ -10,12 +10,16 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const RESULTS_DIR = path.join(ROOT_DIR, "replay/results");
 
 const PORT = Number(process.env.PORT || 8787);
-const HOST = "127.0.0.1";
+const HOST = process.env.HOST || "127.0.0.1";
 const ALLOWED_ORIGINS = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:4173",
   "http://127.0.0.1:4173",
+  ...(process.env.ALLOWED_ORIGIN || "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/$/, ""))
+    .filter(Boolean),
 ]);
 
 let busy = false;
