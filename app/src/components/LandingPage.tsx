@@ -146,11 +146,9 @@ const PARTNERS = [
 export function LandingPage() {
   const reducedMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const heroWordRef = useRef<HTMLHeadingElement | null>(null);
   const footerWordRef = useRef<HTMLDivElement | null>(null);
   const showcaseWordRef = useRef<HTMLDivElement | null>(null);
   const galleryTrackRef = useRef<HTMLDivElement | null>(null);
-  const studioThumbRef = useRef<HTMLDivElement | null>(null);
   const studioTextRef = useRef<HTMLParagraphElement | null>(null);
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const [scrollPct, setScrollPct] = useState(0);
@@ -221,20 +219,6 @@ export function LandingPage() {
         };
 
         const ctx = gsap.context(() => {
-          if (heroWordRef.current) {
-            gsap.to(heroWordRef.current, {
-              yPercent: 18,
-              opacity: 0.35,
-              ease: "none",
-              scrollTrigger: {
-                trigger: ".crz-hero",
-                start: "top top",
-                end: "bottom top",
-                scrub: 1.1,
-              },
-            });
-          }
-
           if (showcaseWordRef.current) {
             gsap.fromTo(
               showcaseWordRef.current,
@@ -247,25 +231,6 @@ export function LandingPage() {
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 1.1,
-                },
-              }
-            );
-          }
-
-          // Image 1 signature: floated thumbnail clip-reveal + silky scale settle
-          if (studioThumbRef.current) {
-            gsap.fromTo(
-              studioThumbRef.current,
-              { clipPath: "inset(100% 0% 0% 0%)", scale: 1.06 },
-              {
-                clipPath: "inset(0% 0% 0% 0%)",
-                scale: 1,
-                duration: 1.05,
-                ease: "expo.out",
-                scrollTrigger: {
-                  trigger: ".crz-studio-section",
-                  start: "top 80%",
-                  once: true,
                 },
               }
             );
@@ -612,7 +577,6 @@ export function LandingPage() {
               </div>
 
               <motion.h1
-                ref={heroWordRef}
                 className="crz-mega-word"
                 initial={reducedMotion ? false : { opacity: 0, y: 28 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -624,7 +588,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 2. Signature CRZ Studio Statement: Floated Live Preview + Word-by-Word Scrub Reveal */}
+        {/* 2. Signature CRZ Studio Statement: Word-by-Word Scrub Reveal */}
         <section className="crz-studio-section" aria-label="About Bulwark">
           <div className="crz-container crz-studio-grid">
             <div className="crz-studio-label">
@@ -632,9 +596,6 @@ export function LandingPage() {
             </div>
 
             <div className="crz-studio-copy">
-              <div ref={studioThumbRef} className="crz-studio-float">
-                <ScenarioArtwork code={activePoster.code} />
-              </div>
               <p ref={studioTextRef} className="crz-studio-paragraph">
                 {studioWords.map((word, idx) => (
                   <span key={`${word}-${idx}`} className="crz-scrub-word">
