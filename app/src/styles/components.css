@@ -721,13 +721,20 @@
 
 .crz-studio-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.72fr);
+  grid-template-columns: minmax(0, 0.36fr) minmax(0, 0.64fr);
   gap: var(--sp-md);
   align-items: start;
 }
 
 .crz-studio-label {
   padding-top: 8px;
+}
+
+.crz-studio-label .crz-underline-tag,
+.crz-featured-meta .crz-meta-strong {
+  font-size: clamp(28px, 3vw, 48px);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 }
 
 .crz-underline-tag {
@@ -743,21 +750,12 @@
   min-width: 0;
 }
 
-.crz-studio-float {
-  float: left;
-  width: clamp(148px, 16vw, 240px);
-  aspect-ratio: 400 / 260;
-  margin: 0.14em 24px 10px 0;
-  border: 1px solid var(--line);
-  overflow: hidden;
-  will-change: clip-path, transform;
-}
-
 .crz-studio-paragraph {
   margin: 0;
-  font-size: clamp(24px, 2.85vw, 44px);
+  max-width: 540px;
+  font-size: clamp(22px, 1.9vw, 30px);
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.25;
   letter-spacing: -0.045em;
   color: #000000;
 }
@@ -2952,10 +2950,6 @@
     grid-template-columns: 1fr;
     gap: 18px;
   }
-  .crz-studio-float {
-    width: 132px;
-    margin: 4px 16px 6px 0;
-  }
   .crz-nav-inner {
     grid-template-columns: auto auto;
     align-items: center;
@@ -3046,4 +3040,24 @@
   .hist-block {
     height: 26px;
   }
+}
+
+.crz-nav.is-on-dark {
+  background: rgba(4, 4, 5, 0.94);
+}
+
+/* Shield defense replay */
+.shield-stages { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.shield-stages::before, .shield-stages::after { content: none; }
+.shield-caption { min-height: 3em; margin: 12px 0; }
+.shield-visual { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px; }
+.shield-hf { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; }
+.shield-hf .hf-ring-wrap { transform: scale(1.4); margin: 14px 0; }
+.shield-stat { transition: box-shadow 0.25s; }
+.shield-stat.is-changing { box-shadow: inset 0 0 0 2px currentColor; }
+.shield-bar { display: block; height: 4px; margin-top: 8px; background: rgba(128, 128, 128, 0.22); }
+.shield-bar > span { display: block; height: 100%; background: currentColor; }
+@media (max-width: 720px) {
+  .shield-visual { grid-template-columns: 1fr; }
+  .shield-stages { font-size: 10px; }
 }

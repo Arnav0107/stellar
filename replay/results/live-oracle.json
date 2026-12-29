@@ -1,14 +1,160 @@
 {
-  "checkedAt": "2026-12-26T03:34:47.679Z",
-  "oracleV2": null,
-  "status": "WARN",
-  "warnings": [
-    "Oracle v2 is not deployed yet in deployments/testnet.json (run scripts/deploy-step5.mjs)."
-  ],
-  "btc": null,
-  "btcDemoBefore": null,
-  "btcDemoAfterSpike": null,
-  "btcDemoAfterReset": null,
-  "spikeTx": null,
-  "resetTx": null
+  "checkedAt": "2026-12-29T03:37:58.352Z",
+  "oracleV2": "CA3AQT3GVMMN6RNIEMIH2K63UNK4AD4V34GPH4CM3ZR7DGECMSU3E2CD",
+  "status": "OK",
+  "warnings": [],
+  "btc": {
+    "asset": "BTC",
+    "tier": "GREEN",
+    "priceUsd": 48868.05,
+    "oldestAgeS": 5864,
+    "quotes": [
+      {
+        "index": 0,
+        "name": "Reflector",
+        "isDemoAttacker": false,
+        "priceUsd": 48986.21,
+        "ageS": 178,
+        "status": "used"
+      },
+      {
+        "index": 1,
+        "name": "RedStone",
+        "isDemoAttacker": false,
+        "priceUsd": 48800.5,
+        "ageS": 2568,
+        "status": "used"
+      },
+      {
+        "index": 2,
+        "name": "Chainlink",
+        "isDemoAttacker": false,
+        "priceUsd": 48868.05,
+        "ageS": 5864,
+        "status": "used"
+      }
+    ]
+  },
+  "btcDemoBefore": {
+    "asset": "BTCDEMO",
+    "tier": "GREEN",
+    "priceUsd": 48868.05,
+    "oldestAgeS": 5865,
+    "quotes": [
+      {
+        "index": 0,
+        "name": "Reflector",
+        "isDemoAttacker": false,
+        "priceUsd": 48986.21,
+        "ageS": 179,
+        "status": "used"
+      },
+      {
+        "index": 1,
+        "name": "RedStone",
+        "isDemoAttacker": false,
+        "priceUsd": 48800.5,
+        "ageS": 2569,
+        "status": "used"
+      },
+      {
+        "index": 2,
+        "name": "Chainlink",
+        "isDemoAttacker": false,
+        "priceUsd": 48868.05,
+        "ageS": 5865,
+        "status": "used"
+      },
+      {
+        "index": 3,
+        "name": "ChaosFeed",
+        "isDemoAttacker": true,
+        "priceUsd": 48868.05,
+        "ageS": 53,
+        "status": "used"
+      }
+    ]
+  },
+  "btcDemoAfterSpike": {
+    "asset": "BTCDEMO",
+    "tier": "AMBER",
+    "priceUsd": 48868.05,
+    "oldestAgeS": 5873,
+    "quotes": [
+      {
+        "index": 0,
+        "name": "Reflector",
+        "isDemoAttacker": false,
+        "priceUsd": 48986.21,
+        "ageS": 187,
+        "status": "used"
+      },
+      {
+        "index": 1,
+        "name": "RedStone",
+        "isDemoAttacker": false,
+        "priceUsd": 48800.5,
+        "ageS": 2577,
+        "status": "used"
+      },
+      {
+        "index": 2,
+        "name": "Chainlink",
+        "isDemoAttacker": false,
+        "priceUsd": 48868.05,
+        "ageS": 5873,
+        "status": "used"
+      },
+      {
+        "index": 3,
+        "name": "ChaosFeed",
+        "isDemoAttacker": true,
+        "priceUsd": 4886805.27,
+        "ageS": 1,
+        "status": "outlier"
+      }
+    ]
+  },
+  "btcDemoAfterReset": {
+    "asset": "BTCDEMO",
+    "tier": "GREEN",
+    "priceUsd": 48868.05,
+    "oldestAgeS": 5879,
+    "quotes": [
+      {
+        "index": 0,
+        "name": "Reflector",
+        "isDemoAttacker": false,
+        "priceUsd": 48986.21,
+        "ageS": 193,
+        "status": "used"
+      },
+      {
+        "index": 1,
+        "name": "RedStone",
+        "isDemoAttacker": false,
+        "priceUsd": 48800.5,
+        "ageS": 2583,
+        "status": "used"
+      },
+      {
+        "index": 2,
+        "name": "Chainlink",
+        "isDemoAttacker": false,
+        "priceUsd": 48868.05,
+        "ageS": 5879,
+        "status": "used"
+      },
+      {
+        "index": 3,
+        "name": "ChaosFeed",
+        "isDemoAttacker": true,
+        "priceUsd": 48868.05,
+        "ageS": 2,
+        "status": "used"
+      }
+    ]
+  },
+  "spikeTx": "9dee1b7ee2fa1f5359cf09afe167beb5c9ef252f4b14eb31d528a85ef6852b77",
+  "resetTx": "7b58518fd27b5b036059412bf6841bd5961e12c6ed2bc46d50dd270048ff605d"
 }

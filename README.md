@@ -1,143 +1,554 @@
-# Bulwark
+# BULWARK
 
-**Problem:** Lending pools bound to a single thin-market oracle can be drained by a brief price spike (over-borrowing) or trigger wrongful liquidations on a flash crash.
-**Solution:** Bulwark combines a multi-source SEP-40 aggregating oracle (`bulwark_oracle`) that filters outliers, reports the conservative **oldest** agreeing timestamp, and fails closed (`None`) when quorum is lost, with a per-user smart account (`shield_account` via `shield_factory`) that lets permissionless keepers repay debt within a 24-hour spend cap during honest crashes.
+## Multi-source Oracle, Fail-Closed Risk Controls & Automated Shielding on Stellar
 
-## Integrated Oracles
+> **Network:** Stellar Testnet  
+> **Status:** Oracle V2 is deployed and its live BTCDEMO spike/reset
+> test has passed, based on the latest project verification shared by
+> the project owner.  
+> **Important:** Ensure `deployments/testnet.json` includes the
+> deployed Oracle V2 contract address (`CA3AQT3GVMMN6RNIEMIH2K63UNK4AD4V34GPH4CM3ZR7DGECMSU3E2CD`). See
+> [Deployment state and repository snapshot warning](#deployment-state-and-repository-snapshot-warning).
 
-- **Reflector** (`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`) — SEP-40 CEX/DEX feed (14 decimals, seconds, ~300 s cadence).
-- **RedStone Multi-feed** (`CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3`) — 8 decimals, millisecond `package_timestamp` (deviation-triggered; `max_age_s` override `7200 s`).
-- **Chainlink Data Feeds Proxy** (`CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4`) — `latest_round(data_id, 18)` returning `Round { answer: i256, round_id: u64, timestamp: u64 }` (seconds, 0.5% deviation / 24h heartbeat; `max_age_s` override `10800 s`). BTC/USD `data_id`: `0x01a0b4d920000332000000000000000000000000000000000000000000000000`.
-- **Pyth is NOT integrated.**
+------------------------------------------------------------------------
 
-### Assets & Stand-in Transparency
+## 1. What is Bulwark?
 
-| Asset | Oracle | Sources | DEMO stand-in? |
-| --- | --- | --- | --- |
-| **`BTC`** | Oracle v2 (`deploy-step5.mjs`) | Reflector (`BTC`) + RedStone (`BTC`) + Chainlink (`BTC/USD`) | **No** — 3 real sources only |
-| **`BTCDEMO`** | Oracle v2 (`deploy-step5.mjs`) | Same 3 real sources + `chaos_feed` (`BTCDEMO`) | **Yes** — 4th source is a controllable DEMO attacker |
-| **`XLM`** | Oracle v2 (`deploy-step5.mjs`) | Reflector (`XLM`) + RedStone (`XLM`) | **No** — may legitimately show `RED`/stale when RedStone is quiet > 2h |
-| **`REDTEST`** | Oracle v1 (and v2) | Reflector (`XLM`) + unset `chaos_feed` (`REDTEST`) | **Yes** — demonstrates fail-closed `RED` (`None`) |
-| **`tUSTRY` / `tUSDC` / `tXLM`** | Pool A (`chaos_feed`) / Pool B (Oracle v1) | `chaos_feed` + `ref_feed_1` + `ref_feed_2` | **Yes** — mock pool tokens cannot be priced by real feeds |
+Bulwark is a Stellar/Soroban testnet prototype that explores how lending
+applications can make safer decisions when external price feeds
+disagree, become stale, or become unavailable.
 
-> **Why two oracle instances?** Blend pools bind to one oracle address at creation, and deployed Oracle v1 (`CB7Z7...GNH4`) has no `update_current_contract_wasm` upgrade method. Oracle v2 adds Chainlink (`kind = 2`), per-source `max_age_s`, and the oldest-timestamp fix without disturbing Pools A and B or their S1–S4 verdicts.
+It combines:
 
-## Architecture
+1. **Bulwark Oracle** — reads multiple price sources, checks
+   freshness and agreement, excludes outliers, and returns a health
+   tier with a price only when the configured quorum is satisfied.
+2. **ChaosFeed** — a controllable test feed used to reproduce
+   abnormal-price and unavailable-feed scenarios in a controlled
+   testnet environment.
+3. **Blend v2 demo pools** — two isolated pools used to compare a
+   thin-feed baseline with an oracle-protected configuration.
+4. **ShieldAccount and ShieldFactory** — an owner-controlled account
+   and factory for a capped automated repayment/defence mechanism.
+5. **Keeper and replay tools** — scripts and a local HTTP service for
+   reads, controlled testnet scenarios, result capture, and Shield
+   defence.
+6. **React dashboard** — a landing page and three dashboard sections:
+   Oracle, Exploit Replay, and Shield.
+
+Bulwark is a **testnet research/demo project**, not a production lending
+protocol or a formally audited security product.
+
+### The problem it demonstrates
+
+A lending protocol relies on asset prices to calculate collateral value,
+borrowing capacity, and liquidation eligibility. If a price feed is
+manipulated or unreliable, those calculations can become unsafe.
+
+Bulwark's Oracle V2 checks multiple independent sources and can reject a
+source that deviates too far from the agreeing group. If there are not
+enough usable agreeing sources, it fails closed by returning no usable
+price and a RED tier.
+
+## 2. Core concepts
+
+| Concept | Meaning in Bulwark |
+|---|---|
+| Oracle | Smart contract logic that reads configured external price sources and produces a price/tier result. |
+| Quote | A price and timestamp reported by one configured source. |
+| Quorum (`min_agree`) | Minimum number of valid agreeing sources required to produce a usable price. |
+| Freshness | Whether a source's quote is within its configured maximum age. |
+| Outlier | A quote sufficiently far from the agreeing price group that it is excluded. |
+| GREEN | Sources meet the configured agreement band and quorum. |
+| AMBER | A price can still be produced, but the source set is degraded or an outlier/wider spread was detected. |
+| RED | No safe price is returned; downstream risk-increasing actions should fail closed. |
+| ChaosFeed | Controlled feed used to demonstrate spikes, drops, stale data, and reset behaviour. |
+| Keeper | Off-chain service/scripts that submit approved test actions and run replay/defence jobs. |
+| Shield | Owner-specific smart account that can repay debt under configured conditions and limits. |
+| Health Factor (HF) | Blend position safety metric; below 1.0 indicates the position is below the liquidation threshold in the demo logic. |
+
+### Oracle tier interpretation
+
+- **GREEN (tier 0):** enough fresh sources agree within the configured `band_ok_bps`.
+- **AMBER (tier 1):** quorum still supports a price, but the source set is degraded, an outlier is excluded, or the spread is outside the GREEN band but within the configured warning band.
+- **RED (tier 2):** fewer than `min_agree` valid agreeing sources remain, or the configuration cannot provide a safe price. `lastprice` is `None`.
+
+The configured basis-point values are:
+- `band_ok_bps = 100` → 1.00%
+- `band_warn_bps = 300` → 3.00%
+- `min_agree = 2`
+
+The contract's implementation is authoritative for exact edge-case
+classification. Do not describe AMBER as a halted pool: the demonstrated
+BTCDEMO AMBER case retained the consensus price.
+
+## 3. System architecture
 
 ```mermaid
 flowchart LR
-  R["Reflector (SEP-40)"] --> BO2["bulwark_oracle v2 (Live BTC / BTCDEMO / XLM)"]
-  RS["RedStone Multi-feed"] --> BO2
-  CL["Chainlink Proxy (BTC/USD)"] --> BO2
-  CF["chaos_feed (DEMO attacker)"] --> BO2
+  R["Reflector SEP-40"] --> V2["Bulwark Oracle V2"]
+  RS["RedStone Multi-feed"] --> V2
+  CL["Chainlink BTC/USD Proxy"] --> V2
+  CF["ChaosFeed (BTCDEMO demo source)"] --> V2
 
-  R --> BO1["bulwark_oracle v1 (CB7Z7...GNH4)"]
-  RS --> BO1
-  CF --> BO1
-  RF1["ref_feed_1 (DEMO stand-in)"] --> BO1
-  RF2["ref_feed_2 (DEMO stand-in)"] --> BO1
+  V2 --> UI["React Oracle dashboard"]
+  V2 --> READ["keeper/readBulwark.mjs"]
+  CF <-->|"controlled testnet write"| K["Keeper / local HTTP server"]
+  K --> REPLAY["Replay scripts S1–S4"]
+  REPLAY --> RESULTS["replay/results/*.json"]
+  RESULTS --> UI
 
-  CF --> PA["Pool A · Stock (CCRE...EIRG)"]
-  BO1 --> PB["Pool B · Protected (CCGK...FRO6)"]
-
-  SF["shield_factory (CA3A...WQO6)"] -->|deploys| SA["shield_account (per user/pool)"]
-  SA -->|"Repay + DeleteLiquidationAuction"| PB
-  K["Keeper (autodefend.mjs)"] -->|"defend(keeper)"| SA
+  CF --> PA["Pool A · baseline"]
+  V1["Bulwark Oracle V1"] --> PB["Pool B · protected demo"]
+  SF["ShieldFactory"] --> SA["ShieldAccount"]
+  K -->|"defend()"| SA
+  SA --> PB
 ```
 
-## Scenarios
+**Important version boundary:** Oracle V2 is the live
+BTC/BTCDEMO/XLM/REDTEST oracle. The existing Blend Pool B remains bound
+to Oracle V1 in the current deployment; deploying V2 did not silently
+rebind Pool B. Pool A remains bound to ChaosFeed. Therefore, the V2
+BTCDEMO outlier demonstration and the historical Pool A vs Pool B replay
+demonstrations are related project components, but they are not the same
+live pool integration.
 
-| Code | Name | Script | Pool A (stock, single thin feed) | Pool B (Bulwark Oracle v1 + Shield) |
-| --- | --- | --- | --- | --- |
-| **S1** | Over-borrow (YieldBlox ×100) | `replay/s1.mjs` | `POOL DRAINED` (oversized borrow succeeds) | `ATTACK BLOCKED` (AMBER, `#1205`, normal borrow succeeds) |
-| **S2** | Wrongful liquidation (−45% drop) | `replay/s2.mjs` | `ALICE LIQUIDATABLE` (auction opened) | `ALICE SAFE` (AMBER, HF ≥ 1.0, `#1211`) |
-| **S3** | Blackout (fail-closed) | `replay/s3.mjs` | N/A | `BLOCKED: NO SECOND SOURCE` (RED, `None`, `InvalidAction`) |
-| **S4** | Honest crash (Shield defense) | `replay/shield.mjs` | Unprotected loan drops below 1.30 | `DEFENDED` (factory Shield repays, HF ≥ 1.59, 24h cap tracked) |
+## 4. Oracle V2 data flow
 
-## Deployed Testnet Contracts (`deployments/testnet.json`)
+```mermaid
+flowchart TD
+  A["Read configured source quotes"] --> B["Validate quote value and timestamp"]
+  B --> C{"Fresh and usable?"}
+  C -->|"No"| D["Mark stale/unavailable"]
+  C -->|"Yes"| E["Normalize decimals and timestamps"]
+  D --> F["Collect usable quotes"]
+  E --> F
+  F --> G["Find agreeing group / median"]
+  G --> H["Exclude outliers"]
+  H --> I{"At least min_agree?"}
+  I -->|"No"| RED["RED · lastprice = None"]
+  I -->|"Yes"| J{"Spread within GREEN band?"}
+  J -->|"Yes"| GREEN["GREEN · usable consensus"]
+  J -->|"No, within warning policy"| AMBER["AMBER · usable consensus"]
+  J -->|"Outside safe warning policy"| RED
+```
 
-- **Network:** Stellar Testnet (`Test SDF Network ; September 2015`)
-- **Oracle v1 (`bulwarkOracle`, bound to Pool B):** `CB7Z7HYHDM5XKJXDIGZJENPB5CEUIZ5MM5YAGTAUSVBTA4QQZLKJGNH4`
-- **Oracle v2 (`bulwarkOracleV2`, live BTC/BTCDEMO/XLM):** *pending deployment — run `scripts/deploy-step5.mjs` with `stellar` CLI and `alice` key*
-- **`chaos_feed` (DEMO stand-in / attacker):** `CDSOMTCNA5GNJI2AZO7YKBM6QSXDTKVLJBHQUHDXG4CK7KZM52EEK5SO`
-- **`ref_feed_1` (DEMO stand-in):** `CCNK6YW6KGTT5J7T3QJGGV26DXLBOBPZTNB2CH3HBTGREDBJXEX5ESIJ`
-- **`ref_feed_2` (DEMO stand-in):** `CAPHSLDEKFVY2EPFCJI7RD6V2R5AEAYXQNVOARABFA3474JCKJYCWR5P`
-- **Reflector external:** `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`
-- **RedStone multi-feed:** `CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3`
-- **Chainlink Data Feeds Proxy:** `CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4`
-- **`shield_factory`:** `CA3AVJBDFR436GNPY54ZJ6CR5X43VFL42APKYMJ2EUMB3XMGFC6RWQO6`
-- **Pool A (`BulwarkDemoA`, oracle = `chaos_feed`):** `CCREBMPPURXEZYLVUVDOQWRHZ46ZNQGIMGDUO5WJTWPS3DK3VCO3EIRG`
-- **Pool B (`BulwarkDemoB`, oracle = Oracle v1):** `CCGK53HG4B2YO5IOUBWGGAYBGQQLTIURE4IUSB6QH7GDKYVTUUPOFRO6`
-- **Mock pool tokens:** `tUSTRY` (`CANLN6...WKIKB`), `tUSDC` (`CCVWJH...ZJULN`), `tXLM` (`CAJQEF...ZTJC`)
+Oracle V2 includes:
+- Reflector source adapter (`kind = 0`)
+- RedStone multi-feed adapter (`kind = 1`)
+- Chainlink Data Feeds proxy adapter (`kind = 2`)
+- Per-source `max_age_s` override
+- Outlier exclusion
+- Fail-closed RED behaviour
+- Oldest timestamp among agreeing quotes for the reported `lastprice` timestamp
 
-## How to Run the 3-Minute Demo
+The oldest agreeing timestamp is intentional: it avoids making the final
+price appear fresher than the oldest quote that contributed to the
+consensus.
 
-Requires Rust (`wasm32v1-none`), Stellar CLI `30.x`, Node `24.x`, and funded testnet identities (`alice`, `bob`; `issuer` only if `replay/topup.mjs` needs to mint).
+## 5. Configured Oracle V2 assets
+
+| Asset | Source set | Purpose |
+|---|---|---|
+| `BTC` | Reflector BTC, RedStone BTC, Chainlink BTC/USD | Real-source BTC reference, no ChaosFeed attacker. |
+| `BTCDEMO` | Same three real BTC sources + ChaosFeed `BTCDEMO` | Controlled outlier/spike demonstration. |
+| `XLM` | Reflector XLM + RedStone XLM | Real-source XLM reference. |
+| `Stellar(XLM_SAC)` | Reflector XLM + RedStone XLM | XLM SAC representation. |
+| `REDTEST` | Reflector XLM + unset ChaosFeed `REDTEST` | Deliberate fail-closed RED example. |
+
+### Freshness limits
+
+| Source | Configured maximum age | Reason recorded in the project |
+|---|---:|---|
+| Reflector | 900 seconds | Asset default. |
+| ChaosFeed | 900 seconds | Controlled test feed. |
+| RedStone | 7,200 seconds (2 hours) | Testnet update cadence showed gaps up to about 4,940 seconds. |
+| Chainlink BTC/USD | 10,800 seconds (3 hours) | Testnet round cadence showed a maximum observed gap of about 8,235 seconds. |
+
+These are testnet configuration decisions based on the cadence evidence
+documented in `STEP5_REPORT.md`; they are not universal recommendations
+for other deployments.
+
+## 6. Smart contracts and responsibilities
+
+| Contract | Responsibility |
+|---|---|
+| `bulwark_oracle` | Multi-source oracle implementation. V1 is used by Pool B; V2 is a separately deployed instance with the newer source configuration and timestamp logic. |
+| `chaos_feed` | Admin-controlled feed used for controlled test/demo inputs. |
+| `shield_account` | Owner-controlled account that interacts with a Blend pool and can defend under its configured policy. |
+| `shield_factory` | Deploys and indexes one Shield per `(owner, pool)` pair using deterministic salt derivation. |
+
+### Shield design
+
+The Shield stores its owner, pool, oracle, repay asset, trigger HF,
+target HF, max repay, keeper tip, and rolling 24-hour daily cap.
+
+Key properties implemented in the contract:
+- Owner-only operational functions such as supply collateral, borrow, and repay.
+- Permissionless `defend(keeper)` subject to the Shield's configured conditions and spend cap.
+- `repay()` initiated by the owner does not consume the automated defence spend cap.
+- Factory registry is indexed and deterministic per `(owner, pool)`.
+- Factory does not retain an admin backdoor to move funds or reconfigure already deployed Shields.
+
+The exact contract source is in:
+- `contracts/contracts/shield_account/src/lib.rs`
+- `contracts/contracts/shield_factory/src/lib.rs`
+
+## 7. Pool mapping and deployed testnet contracts
+
+**Network:** Stellar Testnet  
+**Network passphrase:** `Test SDF Network ; September 2015`  
+**RPC:** `https://soroban-testnet.stellar.org`  
+**Explorer:** `https://stellar.expert/explorer/testnet`
+
+| Component | Testnet address | Role |
+|---|---|---|
+| Oracle V2 | `CA3AQT3GVMMN6RNIEMIH2K63UNK4AD4V34GPH4CM3ZR7DGECMSU3E2CD` | Live BTC/BTCDEMO/XLM/REDTEST oracle. |
+| Oracle V2 WASM hash | `f53c437a93821146b686dde6ff7a3d1f0a35b08949641d2fab7a67be09d6593e` | Deployed WASM hash reported in project verification. |
+| Oracle V1 | `CB7Z7HYHDM5XKJXDIGZJENPB5CEUIZ5MM5YAGTAUSVBTA4QQZLKJGNH4` | Existing Oracle V1; Pool B remains bound to it. |
+| ChaosFeed | `CDSOMTCNA5GNJI2AZO7YKBM6QSXDTKVLJBHQUHDXG4CK7KZM52EEK5SO` | Pool A demo feed and BTCDEMO/REDTEST test source. |
+| Reflector | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | SEP-40 feed. |
+| RedStone Multi-feed | `CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3` | Multi-feed source. |
+| Chainlink Proxy | `CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4` | Data Feeds proxy for BTC/USD. |
+| ShieldFactory | `CA3AVJBDFR436GNPY54ZJ6CR5X43VFL42APKYMJ2EUMB3XMGFC6RWQO6` | Shield deployment registry. |
+| Pool A (`BulwarkDemoA`) | `CCREBMPPURXEZYLVUVDOQWRHZ46ZNQGIMGDUO5WJTWPS3DK3VCO3EIRG` | Bound to ChaosFeed. |
+| Pool B (`BulwarkDemoB`) | `CCGK53HG4B2YO5IOUBWGGAYBGQQLTIURE4IUSB6QH7GDKYVTUUPOFRO6` | Bound to Oracle V1. |
+
+### Deployment state and repository snapshot warning
+
+The latest verification shared for this project confirms:
+- Oracle V2 address: `CA3AQT3GVMMN6RNIEMIH2K63UNK4AD4V34GPH4CM3ZR7DGECMSU3E2CD`
+- WASM hash: `f53c437a93821146b686dde6ff7a3d1f0a35b08949641d2fab7a67be09d6593e`
+- BTC, BTCDEMO and XLM read GREEN.
+- REDTEST remains intentionally RED.
+- The BTCDEMO spike/reset test passed.
+
+**Do not run `node scripts/deploy-step5.mjs` on a stale snapshot without
+first ensuring the already-deployed V2 address and WASM hash are present
+in `deployments/testnet.json`.** The script checks this file; if the V2
+address is absent, it can deploy a new Oracle V2 instance. The detailed
+procedure is in [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
+
+## 8. Frontend overview
+
+The frontend is a React 19 + TypeScript + Vite application under `app/`.
+
+### Landing page
+
+The landing page introduces the project and contains:
+- Hero statement and dashboard CTA
+- Defence doctrine / architecture explanation
+- S1–S4 scenario cards
+- Pool comparison
+- On-chain proof links
+- Run-it-yourself commands
+- Contract directory
+- Motion and responsive layout
+
+### Dashboard sections
+
+```mermaid
+flowchart TD
+  LAND["Landing page"] --> DASH["Open dashboard"]
+  DASH --> ORA["01 · Oracle"]
+  DASH --> REP["02 · Exploit Replay"]
+  DASH --> SH["03 · Shield"]
+  ORA --> AS["Select BTC / BTCDEMO / XLM / REDTEST"]
+  AS --> SNAP["Read Oracle V2 snapshot"]
+  SNAP --> PIPE["Price + tier + source pipeline + history"]
+  SNAP --> ATT["BTCDEMO attack controls"]
+  REP --> POOLS["Pool A vs Pool B live state + saved S1/S2/S3 results"]
+  SH --> REG["Factory Shield registry + latest S4 result"]
+```
+
+#### Oracle tab
+
+- Asset selector: BTC, BTCDEMO, XLM, REDTEST.
+- Price and tier.
+- Source pipeline with source status, age, and deviation.
+- Price band visualisation and tier history.
+- BTCDEMO attack controls: Spike, Drop, Make stale, Reset to live.
+- Saved attack/replay information and activity feed.
+- Refresh action and guided tour.
+
+**Note:** BTCDEMO attack buttons are write actions through the local
+keeper server. They submit Stellar Testnet transactions. Do not click
+them casually on a shared testnet.
+
+#### Exploit Replay tab
+
+- Pool A vs Pool B comparison.
+- Live pool prices and positions.
+- Saved S1/S2/S3 replay verdicts and transaction links.
+- Replay controls can start testnet jobs. Treat them as transaction-producing actions.
+
+#### Shield tab
+
+- Factory-deployed Shield registry.
+- Health factor and trigger/target values.
+- Reserve and remaining 24-hour cap.
+- Latest S4 defence result, repayment, tip and health-factor changes.
+
+### Frontend data flow
+
+```mermaid
+sequenceDiagram
+  participant Browser
+  participant React as React app
+  participant RPC as Stellar Soroban RPC
+  participant Keeper as Local keeper server
+  participant Chain as Stellar Testnet
+
+  Browser->>React: Open dashboard
+  React->>RPC: Simulate read-only oracle calls
+  RPC-->>React: tier / lastprice / source diagnostics
+  React-->>Browser: Render price, tier and sources
+  Browser->>Keeper: POST /chaos/... (only on user action)
+  Keeper->>Chain: Sign and submit testnet transaction
+  Chain-->>Keeper: Confirmed transaction + hash
+  Keeper-->>Browser: Result and explorer URL
+  React->>RPC: Poll/read updated oracle state
+```
+
+### Frontend local run
+
+Terminal 1:
 
 ```bash
-# If using WSL Ubuntu / nvm:
-export PATH="$HOME/.nvm/versions/node/v24.10.0/bin:$HOME/.cargo/bin:$PATH"
-export NODE_OPTIONS="--dns-result-order=ipv4first --no-network-family-autoselection"
+NODE_OPTIONS="--dns-result-order=ipv4first --no-network-family-autoselection" node keeper/server.mjs
+```
 
-# 1. Build & deploy Oracle v2 (one-time, leaves Pools A/B untouched)
-cd contracts && stellar contract build && cd ..
-node scripts/deploy-step5.mjs
+Terminal 2:
 
-# 2. Read live 3-real-source BTC & run a live attack on BTCDEMO
-node keeper/readBulwark.mjs BTC
-node keeper/chaos.mjs spike 100 --asset BTCDEMO
-node keeper/readBulwark.mjs BTCDEMO      # AMBER, ChaosFeed outlier excluded, price unchanged
-node keeper/chaos.mjs reset --asset BTCDEMO
-
-# 3. One-command end-to-end demo (S1-S4 + non-fatal live oracle check + summary.html)
-# Exports NODE_OPTIONS and nvm/cargo PATH itself; supports --only S1,S2,S3,S4
-bash scripts/demo.sh
-bash scripts/demo.sh --only S1,S3        # run a subset of scenarios
-
-# 4. Launch dashboard (local interactive mode)
-node keeper/server.mjs &                 # localhost signing server (127.0.0.1:8787)
+```bash
 npm --prefix app run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Open `http://127.0.0.1:5173`:
-- **Oracle** tab: view `BTC` (3 real sources), `BTCDEMO` (click **Spike ×100** / **Drop −45%** / **Make stale** / **Reset to live**), `XLM`, and `REDTEST`.
-- **Exploit Replay (Pool A vs B · v1)** tab: side-by-side S1/S2/S3 results against real Blend v2 testnet pools.
-- **S4 · Shield (Pool B · v1)** tab: live `ShieldFactory` registry, 24h spend cap, and honest-crash defense.
+Open:
+- `http://127.0.0.1:5173/` — landing page
+- `http://127.0.0.1:5173/#/app?tab=oracle` — Oracle dashboard
+- `http://127.0.0.1:5173/#/app?tab=replay` — Exploit Replay
+- `http://127.0.0.1:5173/#/app?tab=shield` — Shield
 
-## Build & Test
+The local keeper server binds to `127.0.0.1:8787`. It is not a publicly
+hosted service. A hosted frontend cannot use a judge's own `127.0.0.1`
+to reach the developer's computer. For a remote public demo, the keeper
+API needs a properly deployed and secured backend, or the write actions
+should be disabled and the demo should use read-only/saved evidence.
+
+### Keeper HTTP endpoints
+
+| Method | Path | Purpose | State change? |
+|---|---|---|---|
+| GET | `/health` | Server status | No |
+| GET | `/replay/status` | Current replay job status | No |
+| GET | `/replay/results` | Saved replay JSON | No |
+| POST | `/chaos/spike` | Spike ChaosFeed (default BTCDEMO) | **Yes** |
+| POST | `/chaos/drop` | Drop ChaosFeed (default BTCDEMO) | **Yes** |
+| POST | `/chaos/stale` | Make ChaosFeed stale | **Yes** |
+| POST | `/chaos/reset` | Reset ChaosFeed to live BTC consensus baseline | **Yes** |
+| POST | `/replay/s1?pool=A\|B` | Run S1 replay | **Yes** |
+| POST | `/replay/s2?pool=A\|B` | Run S2 replay | **Yes** |
+| POST | `/replay/s3` | Run S3 replay | **Yes** |
+| POST | `/replay/reset` | Reset replay feeds/state | **Yes** |
+| POST | `/replay/shield` | Run S4 Shield replay | **Yes** |
+
+## 9. Demonstration scenarios S1–S4
+
+| Scenario | What is tested | Pool A baseline | Pool B protected demo |
+|---|---|---|---|
+| S1 — Over-borrow | A ×100 bad price attempts to inflate collateral value and enable excessive borrowing. | Historical result: `POOL DRAINED`. | Historical result: `ATTACK BLOCKED` (error `#1205` for oversized borrow; normal borrow succeeded). |
+| S2 — Wrongful liquidation | A −45% manipulated price attempts to make a healthy borrower appear liquidatable. | Historical result: `ALICE LIQUIDATABLE` (HF 1.7700 → 0.9735). | Historical result: `ALICE SAFE` (auction rejected, `#1211`). |
+| S3 — Blackout | Too few independent sources are available. | Not applicable to the single-feed baseline. | Historical result: `BLOCKED: NO SECOND SOURCE` (RED, `lastprice=None`). |
+| S4 — Honest crash | A genuine adverse price move tests automatic repayment defence. | Unprotected position's HF falls below the configured safety threshold. | Historical result: `DEFENDED`; Shield repays and HF improves from about 1.2750 to 1.6000. |
+
+**Scope note:** The Pool A/Pool B S1–S4 replay stack uses the existing
+pool bindings described above. It should not be represented as Pool B
+running Oracle V2.
+
+## 10. Verified Oracle V2 live attack test
+
+The following results were reported after a controlled BTCDEMO test on
+Stellar Testnet:
+
+| Stage | BTCDEMO tier | Reported price |
+|---|---|---:|
+| Before spike | GREEN | \$48,868.05 |
+| After 100× ChaosFeed spike | AMBER | \$48,868.05 |
+| After reset | GREEN | \$48,868.05 |
+
+- Spike transaction:
+  `9dee1b7ee2fa1f5359cf09afe167beb5c9ef252f4b14eb31d528a85ef6852b77`
+- Reset transaction:
+  `7b58518fd27b5b036059412bf6841bd5961e12c6ed2bc46d50dd270048ff605d`
+
+The final read-only verification reported:
+- BTC: GREEN, `$48,868.05`
+- BTCDEMO: GREEN, `$48,868.05`; ChaosFeed quote was used and matched the baseline.
+- XLM: GREEN, `$0.111682`
+- REDTEST: RED, `lastprice = None`, intentionally unavailable second source.
+- Pool A, Pool B and Oracle V1 configuration were unchanged.
+- Replay result status was `OK`, with no warnings, in the working environment used for that verification.
+
+## 11. Project structure
+
+```text
+stellar/
+├── app/                         # React + TypeScript + Vite frontend
+│   ├── src/
+│   │   ├── App.tsx              # Dashboard state, polling, tab orchestration
+│   │   ├── oracle.ts            # Soroban RPC reads and Oracle V1/V2 selection
+│   │   ├── replay.ts            # Pool, replay and Shield read models
+│   │   ├── components/          # Landing, Oracle visuals, Replay, Shield, tour
+│   │   └── styles/              # Design tokens and component styles
+│   ├── scripts/shots.mjs        # Playwright screenshot/visual QA
+│   └── package.json
+├── contracts/
+│   ├── contracts/
+│   │   ├── bulwark_oracle/      # Oracle implementation
+│   │   ├── chaos_feed/          # Controlled feed
+│   │   ├── shield_account/      # Shield smart account
+│   │   └── shield_factory/      # Shield factory and registry
+│   └── Cargo.toml
+├── deployments/
+│   └── testnet.json             # Public network and contract metadata
+├── keeper/
+│   ├── server.mjs               # Local HTTP server
+│   ├── lib.mjs                  # RPC, feed, signing and transaction helpers
+│   ├── readBulwark.mjs          # Oracle read CLI
+│   ├── chaos.mjs                # ChaosFeed actions
+│   └── autodefend.mjs           # Keeper defence runner
+├── replay/
+│   ├── s1.mjs, s2.mjs, s3.mjs   # Replay scenarios
+│   ├── shield.mjs               # S4 Shield scenario
+│   ├── liveOracleCheck.mjs      # BTC/BTCDEMO live oracle check + spike/reset
+│   ├── summary.mjs              # HTML/JSON summary
+│   └── results/                 # Saved scenario results
+├── scripts/
+│   ├── deploy.sh                # Initial Oracle/ChaosFeed deployment
+│   ├── deploy-step2.mjs         # Blend v2 demo pools
+│   ├── deploy-step4.mjs         # ShieldFactory deployment
+│   ├── deploy-step5.mjs         # Oracle V2 deployment/configuration
+│   └── demo.sh                  # S1–S4 demo runner
+├── README.md
+├── STATUS.md
+├── STEP5_REPORT.md
+├── FRONTEND_REPORT.md
+└── DEPLOYMENT_GUIDE.md
+```
+
+## 12. Install, build and test
+
+### Requirements
+
+- Node.js 24.x (project scripts were run with Node 24).
+- Rust toolchain with `wasm32v1-none` target.
+- Stellar CLI v30.x for contract build/upload/deploy.
+- Testnet identities and test XLM for any transaction-producing command.
+- Python 3 is used by `scripts/deploy.sh`.
+- The Blend WASM artifacts required by `scripts/deploy-step2.mjs` must be available under the expected `blend-utils/wasm_v1` and `blend-utils/wasm_v2` paths.
+
+### Install dependencies
 
 ```bash
 npm install
 npm --prefix app install
-
-cd contracts && cargo test && cd ..   # 44 Rust unit & property tests
-node --test replay/*.test.mjs         # 34 Node verdict & retry tests
-npm --prefix app run build            # TypeScript check + Vite production bundle
 ```
 
-## Verified S1–S4 Testnet Transactions (from `replay/results/`)
+### Build contracts
 
-- **S1 Pool A (`POOL DRAINED`):** `supply_collateral` `5835834c…65ff89`, `spike` `5b8fe46d…3ae452`, `borrow` `4f4a330f…0211c8` (`$939,141.68 tUSDC` borrowed on `$13,783.18` real collateral).
-- **S1 Pool B (`ATTACK BLOCKED`):** `supply_collateral` `7e6f23c1…4a6362`, `spike` `a1c0e884…928d0a`, oversized borrow rejected `#1205`, normal `$9,000` borrow `b8222684…eb3de5`.
-- **S2 Pool A (`ALICE LIQUIDATABLE`):** `open` `ac348f44…f471d8`, `drop` `d5275ccc…81db10`, `auction` `07bffd48…4e3228` (`HF 1.7700 → 0.9735`).
-- **S2 Pool B (`ALICE SAFE`):** `open` `0b4af3e3…eb75e9`, `drop` `3a57e6ae…bb9f95`, auction rejected `#1211` (`HF 1.7700 → 1.7700`).
-- **S3 Pool B (`BLOCKED: NO SECOND SOURCE`):** `supply` `374c0807…2f5db8`, `clear` `d4978f58…beff18`, `spike` `511a6b83…34d524` (RED, `None`, `InvalidAction`).
-- **S4 Pool B (`DEFENDED`, Shield `CA3ESY…4QIY3`):** `supply` `88ad250a…1b057d`, `borrow` `1062f60d…facec0`, `reserve` `b1c0bc85…d939ba`, `crash` `1d1a4e97…18f73f`, `defend` `f5e7f1a0…a0d940` (`HF 1.2750 → 1.6000`).
+```bash
+rustup target add wasm32v1-none
+cd contracts
+stellar --version
+cargo build --release --target wasm32v1-none
+cd ..
+```
 
-## Retry & Demo Reliability
+The Step 5 deploy script expects:
+`contracts/target/wasm32v1-none/release/bulwark_oracle.wasm`
 
-- **Shared RPC retry helper (`replay/retry.mjs`, re-exported by `replay/lib.mjs` and `keeper/lib.mjs`):** `withRetry` retries transient network/timeout errors and HTTP `429` / `5xx` (5 attempts, exponential backoff from `1 s` with jitter, capped at `16 s`). Never retries contract errors, simulation errors, failed transactions, or HTTP `4xx` (except `429`).
-- **Safe transaction confirmation (`sendAndConfirmSorobanTx` / `pollTransaction`):** Computes the transaction hash deterministically before `sendTransaction`. On uncertain sends or polling errors, looks up the hash and account sequence first instead of blindly resubmitting with a new sequence number.
-- **Chain-time anchoring (`getChainNowS`):** Caches `latestLedgerCloseTime` for 15 s via `getHealth()` (fallback: `getLatestLedger()`) and sets `timebounds.maxTime = chainNowS + 120` on submitted transactions (and `0` timeout on read-only simulations), preventing `tx_too_late` and skewed feed-freshness checks when the host clock drifts from Stellar Testnet.
-- **Freshness & scenario recovery (`scripts/demo.sh` + `replay/summary.mjs`):** `demo.sh` exports `NODE_OPTIONS` and nvm/cargo `PATH` itself, deletes previous result JSONs for selected scenarios before running, prints per-scenario elapsed time and retry counts, refreshes reference feeds and retries a failing scenario **once**, and runs `summary.mjs --min-time` so missing or stale files exit non-zero.
+### Tests
 
-## Limitations
+```bash
+cd contracts && cargo test && cd ..
+node --test replay/*.test.mjs
+npm --prefix app run build
+```
 
-- **Pyth is not integrated** (Reflector, RedStone, and Chainlink only).
-- **Oracle v1 vs v2:** Oracle v1 (bound to Pool B) still reports the *newest* agreeing timestamp; Oracle v2 fixes this to report the **oldest** agreeing timestamp, adds Chainlink (`kind = 2`), and adds per-source `max_age_s`.
-- **Deviation-triggered testnet cadence:** Chainlink BTC/USD (0.5% / 24h heartbeat) and RedStone BTC show multi-hour quiet gaps on testnet; per-source overrides (`10800 s` / `7200 s`) reduce false staleness while remaining conservative.
-- **No formal audit & testnet only.**
+## 13. Demo and operational commands
 
-## License
+Set Node DNS options in WSL/Linux if needed:
 
-[MIT](LICENSE)
+```bash
+export NODE_OPTIONS="--dns-result-order=ipv4first --no-network-family-autoselection"
+```
+
+Read-only:
+
+```bash
+node keeper/readBulwark.mjs BTC
+node keeper/readBulwark.mjs BTCDEMO
+node keeper/readBulwark.mjs XLM
+node keeper/readBulwark.mjs REDTEST
+```
+
+Transaction-producing — use only on Stellar Testnet and only after
+confirming the target:
+
+```bash
+node keeper/chaos.mjs spike 100 --asset BTCDEMO
+node keeper/readBulwark.mjs BTCDEMO
+node keeper/chaos.mjs reset --asset BTCDEMO
+node keeper/readBulwark.mjs BTCDEMO
+```
+
+The complete replay runner is also transaction-producing:
+
+```bash
+bash scripts/demo.sh
+```
+
+It runs the configured S1–S4 demo workflow and may submit multiple
+testnet transactions. Do not run it merely to check that the frontend
+loads.
+
+## 14. Test evidence and known limitations
+
+### Recorded test evidence from supplied project reports
+
+- Rust contracts: 44 passed, 0 failed across four contracts.
+- Node tests: 35 passed, 0 failed across 10 suites (`node --test replay/*.test.mjs`).
+- Frontend TypeScript/Vite build: passed.
+- Playwright visual QA: earlier frontend report records 11 screenshots and zero console/page errors.
+- Mobile overflow and reduced-motion checks: passed in the earlier frontend report.
+- Lighthouse: not verified.
+- Mutating UI button clicks: not verified in automated browser QA.
+- Oracle V2 live spike/reset: passed in the live testnet verification.
+
+### Known limitations
+
+- Pyth is not integrated.
+- No formal third-party security audit has been completed.
+- Testnet only; not production-ready.
+- Oracle V1 retains its earlier newest-timestamp behaviour; Oracle V2 uses the oldest agreeing timestamp.
+- Pool B remains bound to Oracle V1 in the current deployment.
+- Public frontend deployment does not automatically deploy the local keeper service. Write controls need a separately hosted, secured backend or should be disabled for a static public demo.
+
+## 15. Security and operational notes
+
+- Never commit Stellar secret seeds, private keys, `.env` files, or signer backups.
+- Never paste private keys into chat, issue trackers, or demo notes.
+- Keep transaction-producing actions on Stellar Testnet.
+- Confirm the asset, contract, identity, and expected state before running a write command.
+- Preserve replay result backups before running scripts that overwrite result JSON.
+- `FORCE_REDEPLOY=1` can force new contract deployment paths. Do not set it unless a new deployment is explicitly intended.
+- Do not treat a successful build or unit test as proof of on-chain deployment or browser correctness.
+
+## 16. Further documentation
+
+- [Deployment Guide](DEPLOYMENT_GUIDE.md)
+- [Current status report](STATUS.md)
+- [Step 5 technical report](STEP5_REPORT.md)
+- [Frontend redesign report](FRONTEND_REPORT.md)
+- [MIT License](LICENSE)

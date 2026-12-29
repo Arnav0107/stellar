@@ -10,6 +10,8 @@ import {
   getExtendedDeployment,
 } from "../replay";
 import { BUNDLED_SHIELD } from "../bundledResults";
+import { ShieldTunnel } from "./ShieldTunnel";
+import { ShieldCompare } from "./ShieldCompare";
 
 const CHAOS_SERVER_URL =
   import.meta.env.VITE_CHAOS_SERVER_URL || "http://127.0.0.1:8787";
@@ -172,6 +174,9 @@ export function ShieldTab() {
 
   return (
     <div id="tour-shield" className="replay-wrap">
+      {shield && badge.label === "DEFENDED" && (
+        <ShieldTunnel key={shield.ranAt} shield={shield} />
+      )}
       <section className="card replay-controls">
         <div className="card-head">
           <div>
@@ -217,7 +222,7 @@ export function ShieldTab() {
 
         {actionError && <div className="alert-error">{actionError}</div>}
 
-        {job.logLines.length > 0 && (
+        {job.job === "shield" && job.logLines.length > 0 && (
           <pre className="live-log">
             {job.running && (
               <span className="log-running">● Running {job.job}…{"\n"}</span>
@@ -226,6 +231,8 @@ export function ShieldTab() {
           </pre>
         )}
       </section>
+
+      <ShieldCompare shield={shield} job={job} lastRunFailed={lastRunFailed} />
 
       <section className="card">
         <div className="card-head">
