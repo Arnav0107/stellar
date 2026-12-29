@@ -28,7 +28,8 @@ import { getExtendedDeployment } from "./replay";
 const POLL_INTERVAL_MS = 5000;
 const HISTORY_LIMIT = 30;
 const CHAOS_SERVER_URL =
-  import.meta.env.VITE_CHAOS_SERVER_URL || "http://127.0.0.1:8787";
+  import.meta.env.VITE_CHAOS_SERVER_URL ||
+  (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8787" : "");
 
 type ChaosAction = "spike" | "drop" | "stale" | "reset";
 

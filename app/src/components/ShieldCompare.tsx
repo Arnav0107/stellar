@@ -20,6 +20,7 @@ interface ShieldJobState {
 }
 
 interface ShieldCompareProps {
+  keeperOnline: boolean;
   shield: ShieldResultJson | null;
   job: ShieldJobState;
   lastRunFailed: boolean;
@@ -163,7 +164,7 @@ function dropUntilLiqText(hf: number | null): string {
   return `${pct.toFixed(1)}%`;
 }
 
-export function ShieldCompare({ shield, job, lastRunFailed }: ShieldCompareProps) {
+export function ShieldCompare({ shield, job, lastRunFailed, keeperOnline }: ShieldCompareProps) {
   const isShieldJob = job.job === "shield";
   const isRunning = job.running && isShieldJob;
   const phase: LivePhase = isRunning ? phaseFromLogs(job.logLines) : "Defended";
@@ -320,7 +321,9 @@ export function ShieldCompare({ shield, job, lastRunFailed }: ShieldCompareProps
       ? `Done: Shield repaid ${shield.repaid.toFixed(2)} tUSDC and health factor went ${(shield.hfBeforeDefend ?? 0).toFixed(2)} -> ${(shield.hfAfterDefend ?? 0).toFixed(2)}`
       : statusTone === "failed"
         ? `Run failed at step ${liveStep.step}/8. See the log above.`
-        : "Last run shown. Click Run S4 (Shield) to watch it happen live.";
+        : keeperOnline
+          ? "Last run shown. Click Run S4 (Shield) to watch it happen live."
+          : "Showing the last saved testnet run. Live runs need the local keeper.";
 
   const progressPct = isRunning
     ? (liveStep.step / 8) * 100

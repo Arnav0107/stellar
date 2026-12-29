@@ -14,7 +14,8 @@ import { ShieldTunnel } from "./ShieldTunnel";
 import { ShieldCompare } from "./ShieldCompare";
 
 const CHAOS_SERVER_URL =
-  import.meta.env.VITE_CHAOS_SERVER_URL || "http://127.0.0.1:8787";
+  import.meta.env.VITE_CHAOS_SERVER_URL ||
+  (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8787" : "");
 
 function shortId(id: string): string {
   if (!id || id.length <= 12) return id || "—";
@@ -232,7 +233,7 @@ export function ShieldTab() {
         )}
       </section>
 
-      <ShieldCompare shield={shield} job={job} lastRunFailed={lastRunFailed} />
+      <ShieldCompare shield={shield} job={job} lastRunFailed={lastRunFailed} keeperOnline={serverOnline === true} />
 
       <section className="card">
         <div className="card-head">
