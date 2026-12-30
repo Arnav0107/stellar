@@ -12,10 +12,7 @@ import {
 import { BUNDLED_SHIELD } from "../bundledResults";
 import { ShieldTunnel } from "./ShieldTunnel";
 import { ShieldCompare } from "./ShieldCompare";
-
-const CHAOS_SERVER_URL =
-  import.meta.env.VITE_CHAOS_SERVER_URL ||
-  (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8787" : "");
+import { KEEPER_URL } from "../config";
 
 function shortId(id: string): string {
   if (!id || id.length <= 12) return id || "—";
@@ -88,7 +85,7 @@ export function ShieldTab() {
         if (mountedRef.current) setReserveSafety(safety);
       }
 
-      const res = await fetch(`${CHAOS_SERVER_URL}/replay/results`, {
+      const res = await fetch(`${KEEPER_URL}/replay/results`, {
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) return;
@@ -111,7 +108,7 @@ export function ShieldTab() {
     setActionError(null);
     setLastRunFailed(false);
     try {
-      const res = await fetch(`${CHAOS_SERVER_URL}/replay/shield`, {
+      const res = await fetch(`${KEEPER_URL}/replay/shield`, {
         method: "POST",
       });
       const data = await res.json();
@@ -141,7 +138,7 @@ export function ShieldTab() {
   useEffect(() => {
     const id = window.setInterval(async () => {
       try {
-        const res = await fetch(`${CHAOS_SERVER_URL}/replay/status`, {
+        const res = await fetch(`${KEEPER_URL}/replay/status`, {
           signal: AbortSignal.timeout(2500),
         });
         if (!res.ok) return;

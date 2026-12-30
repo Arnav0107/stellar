@@ -427,9 +427,8 @@ fn fetch_source(env: &Env, src: &SourceCfg) -> Option<(i128, u64)> {
 fn fetch_chainlink(env: &Env, contract: &Address, data_id: &BytesN<32>) -> Option<(i128, u64)> {
     let latest_fn = Symbol::new(env, "latest_round");
     let args: Vec<Val> = vec![env, data_id.into_val(env), CHAINLINK_DECIMALS.into_val(env)];
-    let res = env.try_invoke_contract::<ChainlinkRound, soroban_sdk::Error>(
-        contract, &latest_fn, args,
-    );
+    let res =
+        env.try_invoke_contract::<ChainlinkRound, soroban_sdk::Error>(contract, &latest_fn, args);
     let round = match res {
         Ok(Ok(r)) => r,
         _ => return None,
@@ -447,11 +446,8 @@ fn fetch_chainlink(env: &Env, contract: &Address, data_id: &BytesN<32>) -> Optio
 
 fn fetch_sep40(env: &Env, contract: &Address, key: &Symbol) -> Option<(i128, u64)> {
     let dec_fn = symbol_short!("decimals");
-    let dec_res = env.try_invoke_contract::<u32, soroban_sdk::Error>(
-        contract,
-        &dec_fn,
-        Vec::new(env),
-    );
+    let dec_res =
+        env.try_invoke_contract::<u32, soroban_sdk::Error>(contract, &dec_fn, Vec::new(env));
     let src_decimals = match dec_res {
         Ok(Ok(d)) => d,
         _ => return None,
@@ -460,9 +456,8 @@ fn fetch_sep40(env: &Env, contract: &Address, key: &Symbol) -> Option<(i128, u64
     let last_fn = symbol_short!("lastprice");
     let asset = Asset::Other(key.clone());
     let args: Vec<Val> = vec![env, asset.into_val(env)];
-    let price_res = env.try_invoke_contract::<Option<PriceData>, soroban_sdk::Error>(
-        contract, &last_fn, args,
-    );
+    let price_res =
+        env.try_invoke_contract::<Option<PriceData>, soroban_sdk::Error>(contract, &last_fn, args);
     let pd = match price_res {
         Ok(Ok(Some(data))) => data,
         _ => return None,

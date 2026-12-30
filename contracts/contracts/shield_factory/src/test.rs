@@ -128,8 +128,12 @@ fn test_factory_creates_working_shield_and_registry() {
     let backstop = env.register(MockBackstop, ());
     let blnd = Address::generate(&env);
 
-    let xlm = env.register_stellar_asset_contract_v2(admin.clone()).address();
-    let usdc = env.register_stellar_asset_contract_v2(admin.clone()).address();
+    let xlm = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let usdc = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
     StellarAssetClient::new(&env, &usdc).mint(&lp, &(1_000_000 * ONE_TOKEN));
     StellarAssetClient::new(&env, &xlm).mint(&owner, &(200_000 * ONE_TOKEN));
     StellarAssetClient::new(&env, &usdc).mint(&owner, &(50_000 * ONE_TOKEN));
@@ -193,7 +197,10 @@ fn test_factory_creates_working_shield_and_registry() {
     );
 
     assert_eq!(factory.count(), 1);
-    assert_eq!(factory.shield_of(&owner, &pool_id), Some(shield_addr.clone()));
+    assert_eq!(
+        factory.shield_of(&owner, &pool_id),
+        Some(shield_addr.clone())
+    );
     assert_eq!(factory.shields().get(0), Some(shield_addr.clone()));
 
     // Duplicate (owner, pool) rejected
@@ -372,9 +379,39 @@ fn test_factory_multiple_owners_and_pools_and_wasm_hash_auth() {
     let factory = ShieldFactoryClient::new(&env, &factory_id);
 
     env.mock_all_auths();
-    let s11 = factory.create(&owner1, &pool1, &oracle, &usdc, &13_000_000, &16_000_000, &(5_000 * ONE_TOKEN), &50, &(3_000 * ONE_TOKEN));
-    let s12 = factory.create(&owner1, &pool2, &oracle, &usdc, &13_000_000, &16_000_000, &(5_000 * ONE_TOKEN), &50, &(3_000 * ONE_TOKEN));
-    let s21 = factory.create(&owner2, &pool1, &oracle, &usdc, &13_000_000, &16_000_000, &(5_000 * ONE_TOKEN), &50, &(3_000 * ONE_TOKEN));
+    let s11 = factory.create(
+        &owner1,
+        &pool1,
+        &oracle,
+        &usdc,
+        &13_000_000,
+        &16_000_000,
+        &(5_000 * ONE_TOKEN),
+        &50,
+        &(3_000 * ONE_TOKEN),
+    );
+    let s12 = factory.create(
+        &owner1,
+        &pool2,
+        &oracle,
+        &usdc,
+        &13_000_000,
+        &16_000_000,
+        &(5_000 * ONE_TOKEN),
+        &50,
+        &(3_000 * ONE_TOKEN),
+    );
+    let s21 = factory.create(
+        &owner2,
+        &pool1,
+        &oracle,
+        &usdc,
+        &13_000_000,
+        &16_000_000,
+        &(5_000 * ONE_TOKEN),
+        &50,
+        &(3_000 * ONE_TOKEN),
+    );
 
     assert_ne!(s11, s12);
     assert_ne!(s11, s21);
@@ -403,5 +440,8 @@ fn test_factory_multiple_owners_and_pools_and_wasm_hash_auth() {
     env.mock_all_auths();
     factory.set_wasm_hash(&new_hash);
     assert_eq!(factory.wasm_hash(), new_hash);
-    assert_eq!(shield_wasm::Client::new(&env, &s11).get_config().owner, owner1);
+    assert_eq!(
+        shield_wasm::Client::new(&env, &s11).get_config().owner,
+        owner1
+    );
 }

@@ -86,7 +86,9 @@ impl ChaosFeed {
             price: price_14,
             timestamp: timestamp_s,
         };
-        env.storage().persistent().set(&DataKey::Price(asset), &data);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Price(asset), &data);
         Ok(())
     }
 

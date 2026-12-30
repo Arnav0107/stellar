@@ -1,4 +1,9 @@
 {
+  "scripts": {
+    "test": "node --test replay/retry.test.mjs replay/verdict.test.mjs",
+    "test:contracts": "cd contracts && cargo test",
+    "build": "npm --prefix app run build"
+  },
   "dependencies": {
     "@blend-capital/blend-sdk": "^4.0.0",
     "@stellar/stellar-sdk": "^17.5.0"

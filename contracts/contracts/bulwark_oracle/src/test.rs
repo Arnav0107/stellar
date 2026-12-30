@@ -41,16 +41,29 @@ impl MockSep40 {
         env.storage().instance().set(&MockKey::Trap, &trap);
     }
     pub fn decimals(env: Env) -> u32 {
-        if env.storage().instance().get(&MockKey::Trap).unwrap_or(false) {
+        if env
+            .storage()
+            .instance()
+            .get(&MockKey::Trap)
+            .unwrap_or(false)
+        {
             panic!("boom decimals");
         }
-        env.storage().instance().get(&MockKey::Decimals).unwrap_or(14)
+        env.storage()
+            .instance()
+            .get(&MockKey::Decimals)
+            .unwrap_or(14)
     }
     pub fn resolution(_env: Env) -> u32 {
         300
     }
     pub fn lastprice(env: Env, asset: Asset) -> Option<PriceData> {
-        if env.storage().instance().get(&MockKey::Trap).unwrap_or(false) {
+        if env
+            .storage()
+            .instance()
+            .get(&MockKey::Trap)
+            .unwrap_or(false)
+        {
             panic!("boom lastprice");
         }
         env.storage().instance().get(&MockKey::Price(asset))
@@ -148,7 +161,12 @@ impl MockChainlink {
         env.storage().instance().set(&MockKey::ChainlinkTrap, &trap);
     }
     pub fn latest_round(env: Env, data_id: BytesN<32>, decimals: u32) -> ChainlinkRound {
-        if env.storage().instance().get(&MockKey::ChainlinkTrap).unwrap_or(false) {
+        if env
+            .storage()
+            .instance()
+            .get(&MockKey::ChainlinkTrap)
+            .unwrap_or(false)
+        {
             panic!("boom chainlink");
         }
         assert_eq!(decimals, CHAINLINK_DECIMALS, "unexpected decimals");
@@ -263,11 +281,30 @@ fn green_three_sources_agree() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.decimals(), 14);
     assert_eq!(h.oracle.resolution(), 300);
@@ -294,16 +331,35 @@ fn yieldblox_outlier_attack_excluded() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_AMBER);
     let pd = h.oracle.lastprice(&h.xlm_stellar).unwrap();
     assert_eq!(pd.price, 1055 * D14 / 1000); // $1.055
-    // Step 5 conservative timestamp fix: oldest agreeing quote (NOW - 25), not newest (NOW - 15).
+                                             // Step 5 conservative timestamp fix: oldest agreeing quote (NOW - 25), not newest (NOW - 15).
     assert_eq!(pd.timestamp, NOW - 25);
 
     let qs = h.oracle.quotes(&h.xlm_stellar);
@@ -322,16 +378,38 @@ fn mirror_drop_attack_excluded() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_AMBER);
     let pd = h.oracle.lastprice(&h.xlm_stellar).unwrap();
     assert_eq!(pd.price, 1002 * D14 / 1000);
-    assert_eq!(h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status, STATUS_OUTLIER);
+    assert_eq!(
+        h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status,
+        STATUS_OUTLIER
+    );
 }
 
 // 4. Only one fresh source -> RED (None). Unconfigured asset -> RED (None).
@@ -350,10 +428,23 @@ fn single_fresh_source_and_unconfigured_are_red() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_RED);
     assert_eq!(h.oracle.lastprice(&h.xlm_stellar), None);
@@ -372,11 +463,30 @@ fn stale_and_future_sources_ignored() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_RED);
     assert_eq!(h.oracle.lastprice(&h.xlm_stellar), None);
@@ -386,10 +496,17 @@ fn stale_and_future_sources_ignored() {
     assert_eq!(qs.get(2).unwrap().status, STATUS_USED);
 
     // Refresh s1 so 2 fresh remain while s0 stays stale -> GREEN
-    MockSep40Client::new(&h.env, &s1).set_price(&Asset::Other(h.xlm_sym.clone()), &D14, &(NOW - 10));
+    MockSep40Client::new(&h.env, &s1).set_price(
+        &Asset::Other(h.xlm_sym.clone()),
+        &D14,
+        &(NOW - 10),
+    );
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_GREEN);
     assert_eq!(h.oracle.lastprice(&h.xlm_stellar).unwrap().price, D14);
-    assert_eq!(h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status, STATUS_STALE);
+    assert_eq!(
+        h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status,
+        STATUS_STALE
+    );
 }
 
 // 6. Two sources disagree by 10% (no group of 2 within 3% of median) -> RED.
@@ -401,10 +518,23 @@ fn two_disagreeing_sources_are_red() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_RED);
     assert_eq!(h.oracle.lastprice(&h.xlm_stellar), None);
@@ -424,14 +554,36 @@ fn trapping_source_handled_gracefully() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s_bad, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s_bad,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_GREEN);
-    assert_eq!(h.oracle.lastprice(&h.xlm_stellar).unwrap().price, 1001 * D14 / 1000);
+    assert_eq!(
+        h.oracle.lastprice(&h.xlm_stellar).unwrap().price,
+        1001 * D14 / 1000
+    );
     assert_eq!(
         h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status,
         STATUS_UNAVAILABLE
@@ -472,11 +624,30 @@ fn redstone_normalization_and_overflow_safety() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_REDSTONE, contract: rs_multi.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_REDSTONE, contract: rs_per_feed, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_REDSTONE, contract: rs_overflow, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_REDSTONE,
+            contract: rs_multi.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_REDSTONE,
+            contract: rs_per_feed,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_REDSTONE,
+            contract: rs_overflow,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_GREEN);
     let pd = h.oracle.lastprice(&h.xlm_stellar).unwrap();
@@ -495,9 +666,12 @@ fn redstone_normalization_and_overflow_safety() {
         &String::from_str(&h.env, "XLM"),
         &U256::from_u128(&h.env, 11_389_568),
         &((NOW - 1200) * 1000), // signed 20 min ago (stale!)
-        &(NOW * 1000), // relayed right now!
+        &(NOW * 1000),          // relayed right now!
     );
-    assert_eq!(h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status, STATUS_STALE);
+    assert_eq!(
+        h.oracle.quotes(&h.xlm_stellar).get(0).unwrap().status,
+        STATUS_STALE
+    );
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_RED);
 }
 
@@ -548,7 +722,13 @@ fn even_median_config_validation_and_admin_auth() {
     );
     let one = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
     assert_eq!(
         h.oracle.try_set_asset(
@@ -609,13 +789,29 @@ fn even_median_config_validation_and_admin_auth() {
     let s1 = make_sep40(&h.env, &h.xlm_sym, 1002 * D14 / 1000, NOW);
     let two = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
     let other_xlm = Asset::Other(h.xlm_sym.clone());
-    h.oracle.set_asset(&new_admin, &other_xlm, &default_cfg(two));
+    h.oracle
+        .set_asset(&new_admin, &other_xlm, &default_cfg(two));
     assert_eq!(h.oracle.tier(&other_xlm), TIER_GREEN);
-    assert_eq!(h.oracle.lastprice(&other_xlm).unwrap().price, 1001 * D14 / 1000);
+    assert_eq!(
+        h.oracle.lastprice(&other_xlm).unwrap().price,
+        1001 * D14 / 1000
+    );
     // Still unconfigured for Stellar key
     assert_eq!(h.oracle.lastprice(&h.xlm_stellar), None);
 }
@@ -642,12 +838,37 @@ fn property_median_bounds_and_tier_invariants() {
 
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s2.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s3.clone(), key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s2.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s3.clone(),
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
 
     let base: i128 = 11_400_000_000_000; // ~$0.114
     let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
@@ -720,12 +941,28 @@ fn spreads_between_1_and_3_percent_are_amber() {
     let s1 = make_sep40(&h.env, &h.xlm_sym, 1015 * D14 / 1000, NOW - 10); // 1.5% spread
     let sources = vec![
         &h.env,
-        SourceCfg { kind: SOURCE_SEP40, contract: s0, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
-        SourceCfg { kind: SOURCE_SEP40, contract: s1, key: h.xlm_sym.clone(), data_id: None, max_age_s: None },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s0,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
+        SourceCfg {
+            kind: SOURCE_SEP40,
+            contract: s1,
+            key: h.xlm_sym.clone(),
+            data_id: None,
+            max_age_s: None,
+        },
     ];
-    h.oracle.set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
+    h.oracle
+        .set_asset(&h.admin, &h.xlm_stellar, &default_cfg(sources));
     assert_eq!(h.oracle.tier(&h.xlm_stellar), TIER_AMBER);
-    assert_eq!(h.oracle.lastprice(&h.xlm_stellar).unwrap().price, 10075 * D14 / 10000);
+    assert_eq!(
+        h.oracle.lastprice(&h.xlm_stellar).unwrap().price,
+        10075 * D14 / 10000
+    );
 }
 
 // ---- Step 5 tests: Chainlink adapter, per-source max_age_s, and oldest-timestamp rule ----
@@ -774,7 +1011,12 @@ fn chainlink_zero_negative_overflow_and_trap_unavailable() {
     let data_id = btc_data_id(&h.env);
 
     let cl_zero = h.env.register(MockChainlink, ());
-    MockChainlinkClient::new(&h.env, &cl_zero).set_round(&data_id, &I256::from_i128(&h.env, 0), &1, &NOW);
+    MockChainlinkClient::new(&h.env, &cl_zero).set_round(
+        &data_id,
+        &I256::from_i128(&h.env, 0),
+        &1,
+        &NOW,
+    );
 
     let cl_neg = h.env.register(MockChainlink, ());
     MockChainlinkClient::new(&h.env, &cl_neg).set_round(
@@ -857,7 +1099,10 @@ fn chainlink_stale_quote_and_per_source_max_age() {
     );
     assert_eq!(h.oracle.tier(&btc_asset), TIER_RED);
     assert_eq!(h.oracle.lastprice(&btc_asset), None);
-    assert_eq!(h.oracle.quotes(&btc_asset).get(1).unwrap().status, STATUS_STALE);
+    assert_eq!(
+        h.oracle.quotes(&btc_asset).get(1).unwrap().status,
+        STATUS_STALE
+    );
 
     // With per-source override (10_800s = 3h): Chainlink fresh -> GREEN, oldest ts = NOW - 2000
     h.oracle.set_asset(
@@ -870,8 +1115,14 @@ fn chainlink_stale_quote_and_per_source_max_age() {
         ]),
     );
     assert_eq!(h.oracle.tier(&btc_asset), TIER_GREEN);
-    assert_eq!(h.oracle.lastprice(&btc_asset).unwrap().timestamp, NOW - 2_000);
-    assert_eq!(h.oracle.quotes(&btc_asset).get(1).unwrap().status, STATUS_USED);
+    assert_eq!(
+        h.oracle.lastprice(&btc_asset).unwrap().timestamp,
+        NOW - 2_000
+    );
+    assert_eq!(
+        h.oracle.quotes(&btc_asset).get(1).unwrap().status,
+        STATUS_USED
+    );
 }
 
 // 14. Three real sources (Reflector + RedStone + Chainlink) agree -> GREEN.
@@ -943,7 +1194,12 @@ fn btcdemo_outlier_9000pct_excluded_amber() {
         &(NOW - 150),
     );
     // +9,000% spike = 91x
-    let chaos = make_sep40(&h.env, &btcdemo, 5_011_683_000_000_000_000_i128 * 91, NOW - 5);
+    let chaos = make_sep40(
+        &h.env,
+        &btcdemo,
+        5_011_683_000_000_000_000_i128 * 91,
+        NOW - 5,
+    );
 
     let cfg = default_cfg(vec![
         &h.env,

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldResultJson } from "../replay";
 import { HealthFactorRing } from "./HealthFactorRing";
-
-// Scenario inputs, mirroring replay/shield.mjs and replay/lib.mjs
-const PRICE_BEFORE = 0.118;
-const PRICE_AFTER = 0.085;
-const COLLATERAL = 100_000;
-const BORROWED = 5_000;
-const TRIGGER_HF = 1.3;
-const TARGET_HF = 1.6;
+import {
+  BORROWED,
+  COLLATERAL,
+  PRICE_AFTER,
+  PRICE_BEFORE,
+  TARGET_HF,
+  TRIGGER_HF,
+  isReducedMotion,
+  useTween,
+} from "./shieldScenario";
 
 const STAGES = [
   { label: "1. Position", text: "Shield holds 100,000 tXLM and owes 5,000 tUSDC. Reserve is funded." },
@@ -17,34 +19,6 @@ const STAGES = [
   { label: "4. Defend", text: "The Shield repays part of the debt from its own reserve and pays the keeper tip." },
   { label: "5. Safe", text: "Health factor is back at the 1.60 target." },
 ];
-
-const reducedMotion = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-
-/** Eases the displayed number toward its target. */
-function useTween(target: number, ms = 900): number {
-  const [value, setValue] = useState(target);
-  const current = useRef(target);
-  useEffect(() => {
-    const from = current.current;
-    if (reducedMotion() || from === target) {
-      current.current = target;
-      setValue(target);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      current.current = from + (target - from) * (1 - Math.pow(1 - t, 3));
-      setValue(current.current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, ms]);
-  return value;
-}
 
 const num = (v: number, dp = 2) =>
   v.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -78,8 +52,8 @@ function Stat({
 
 export function ShieldTunnel({ shield }: { shield: ShieldResultJson }) {
   const last = STAGES.length - 1;
-  const [stage, setStage] = useState(() => (reducedMotion() ? last : 0));
-  const [playing, setPlaying] = useState(() => !reducedMotion());
+  const [stage, setStage] = useState(() => (isReducedMotion() ? last : 0));
+  const [playing, setPlaying] = useState(() => !isReducedMotion());
 
   useEffect(() => {
     if (!playing) return;

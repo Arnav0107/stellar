@@ -24,12 +24,10 @@ import { ExecutionTunnel } from "./components/ExecutionTunnel";
 import { GuidedTour } from "./components/GuidedTour";
 import { BUNDLED_RESULTS, BUNDLED_SHIELD } from "./bundledResults";
 import { getExtendedDeployment } from "./replay";
+import { KEEPER_URL } from "./config";
 
 const POLL_INTERVAL_MS = 5000;
 const HISTORY_LIMIT = 30;
-const CHAOS_SERVER_URL =
-  import.meta.env.VITE_CHAOS_SERVER_URL ||
-  (["localhost", "127.0.0.1"].includes(window.location.hostname) ? "http://127.0.0.1:8787" : "");
 
 type ChaosAction = "spike" | "drop" | "stale" | "reset";
 
@@ -129,7 +127,7 @@ export default function App({ initialTab = "oracle" }: { initialTab?: DashboardT
 
   const checkServer = useCallback(async () => {
     try {
-      const res = await fetch(`${CHAOS_SERVER_URL}/health`, {
+      const res = await fetch(`${KEEPER_URL}/health`, {
         method: "GET",
         signal: AbortSignal.timeout(2000),
       });
@@ -180,7 +178,7 @@ export default function App({ initialTab = "oracle" }: { initialTab?: DashboardT
           : action === "drop"
             ? { percent: 45, asset: "BTCDEMO" }
             : { asset: "BTCDEMO" };
-      const res = await fetch(`${CHAOS_SERVER_URL}/chaos/${action}`, {
+      const res = await fetch(`${KEEPER_URL}/chaos/${action}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

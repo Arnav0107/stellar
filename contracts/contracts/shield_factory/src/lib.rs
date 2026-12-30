@@ -9,8 +9,8 @@
 //! borrow from, or move funds out of any Shield.
 
 use soroban_sdk::{
-    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address,
-    Bytes, BytesN, Env, IntoVal, Val, Vec,
+    contract, contracterror, contractevent, contractimpl, contracttype, xdr::ToXdr, Address, Bytes,
+    BytesN, Env, IntoVal, Val, Vec,
 };
 
 pub const MAX_TIP_BPS: u32 = 100;
@@ -110,10 +110,7 @@ impl ShieldFactory {
     ) -> Result<Address, Error> {
         owner.require_auth();
 
-        if trigger_hf < MIN_TRIGGER_HF
-            || target_hf < trigger_hf
-            || max_repay <= 0
-            || daily_cap <= 0
+        if trigger_hf < MIN_TRIGGER_HF || target_hf < trigger_hf || max_repay <= 0 || daily_cap <= 0
         {
             return Err(Error::InvalidParams);
         }
@@ -146,13 +143,10 @@ impl ShieldFactory {
         )
             .into_val(&env);
 
-        let shield = env
-            .deployer()
-            .with_current_contract(salt)
-            .deploy_contract(
-                soroban_sdk::ContractExecutable::Wasm(wasm_hash),
-                constructor_args,
-            );
+        let shield = env.deployer().with_current_contract(salt).deploy_contract(
+            soroban_sdk::ContractExecutable::Wasm(wasm_hash),
+            constructor_args,
+        );
 
         let idx: u32 = env.storage().instance().get(&DataKey::Count).unwrap_or(0);
         let next_count = idx.checked_add(1).ok_or(Error::MathOverflow)?;

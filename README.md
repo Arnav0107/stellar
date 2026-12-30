@@ -166,7 +166,7 @@ consensus.
 | Chainlink BTC/USD | 10,800 seconds (3 hours) | Testnet round cadence showed a maximum observed gap of about 8,235 seconds. |
 
 These are testnet configuration decisions based on the cadence evidence
-documented in `STEP5_REPORT.md`; they are not universal recommendations
+documented in `docs/notes/STEP5_REPORT.md`; they are not universal recommendations
 for other deployments.
 
 ## 6. Smart contracts and responsibilities
@@ -430,10 +430,13 @@ stellar/
 │   ├── deploy-step4.mjs         # ShieldFactory deployment
 │   ├── deploy-step5.mjs         # Oracle V2 deployment/configuration
 │   └── demo.sh                  # S1–S4 demo runner
+├── docs/notes/
+│   ├── STATUS.md
+│   ├── STEP5_REPORT.md
+│   ├── FRONTEND_REPORT.md
+│   ├── DESIGN_TOKENS.md
+│   └── DESIGN_TOKENS_CRZ.md
 ├── README.md
-├── STATUS.md
-├── STEP5_REPORT.md
-├── FRONTEND_REPORT.md
 └── DEPLOYMENT_GUIDE.md
 ```
 
@@ -548,7 +551,7 @@ loads.
 ## 16. Further documentation
 
 - [Deployment Guide](DEPLOYMENT_GUIDE.md)
-- [Current status report](STATUS.md)
-- [Step 5 technical report](STEP5_REPORT.md)
-- [Frontend redesign report](FRONTEND_REPORT.md)
+- [Current status report](docs/notes/STATUS.md)
+- [Step 5 technical report](docs/notes/STEP5_REPORT.md)
+- [Frontend redesign report](docs/notes/FRONTEND_REPORT.md)
 - [MIT License](LICENSE)

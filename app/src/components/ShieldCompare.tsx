@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { FactoryShieldSummary, ShieldResultJson, fetchFactoryShields } from "../replay";
 import { HealthFactorRing } from "./HealthFactorRing";
 import { LiveStatusBar } from "./LiveStatusBar";
-
-const PRICE_BEFORE = 0.118;
-const PRICE_AFTER = 0.085;
-const COLLATERAL = 100_000;
-const BORROWED = 5_000;
-const TRIGGER_HF = 1.3;
+import {
+  BORROWED,
+  COLLATERAL,
+  PRICE_AFTER,
+  PRICE_BEFORE,
+  TRIGGER_HF,
+  useTween,
+} from "./shieldScenario";
 
 type LivePhase = "Position" | "Crash" | "Defended";
 
@@ -24,43 +26,6 @@ interface ShieldCompareProps {
   shield: ShieldResultJson | null;
   job: ShieldJobState;
   lastRunFailed: boolean;
-}
-
-const isReducedMotion = () =>
-  typeof window !== "undefined" &&
-  (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
-
-function useTween(target: number | null, ms = 650): number | null {
-  const [value, setValue] = useState<number | null>(target);
-  const currentRef = useRef<number | null>(target);
-
-  useEffect(() => {
-    if (target === null || !Number.isFinite(target)) {
-      currentRef.current = null;
-      setValue(null);
-      return;
-    }
-    const from = currentRef.current;
-    if (isReducedMotion() || from === null || !Number.isFinite(from) || from === target) {
-      currentRef.current = target;
-      setValue(target);
-      return;
-    }
-    const start = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / ms);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = from + (target - from) * eased;
-      currentRef.current = next;
-      setValue(next);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, ms]);
-
-  return value;
 }
 
 const STEP_BY_LABEL: Record<string, { step: number; text: string }> = {
@@ -264,17 +229,17 @@ export function ShieldCompare({ shield, job, lastRunFailed, keeperOnline }: Shie
   const rightTargetTip = isRunning ? null : shield?.tip ?? null;
 
   // Tweened values
-  const price = useTween(targetPrice);
-  const coll = useTween(targetCollateral);
-  const leftHf = useTween(leftTargetHf);
-  const leftDebt = useTween(leftTargetDebt);
+  const price = useTween(targetPrice, 650);
+  const coll = useTween(targetCollateral, 650);
+  const leftHf = useTween(leftTargetHf, 650);
+  const leftDebt = useTween(leftTargetDebt, 650);
 
-  const rightHf = useTween(rightTargetHf);
-  const rightDebt = useTween(rightTargetDebt);
-  const rightReserve = useTween(rightTargetReserve);
-  const rightCap = useTween(rightTargetCap);
-  const rightRepaid = useTween(rightTargetRepaid);
-  const rightTip = useTween(rightTargetTip);
+  const rightHf = useTween(rightTargetHf, 650);
+  const rightDebt = useTween(rightTargetDebt, 650);
+  const rightReserve = useTween(rightTargetReserve, 650);
+  const rightCap = useTween(rightTargetCap, 650);
+  const rightRepaid = useTween(rightTargetRepaid, 650);
+  const rightTip = useTween(rightTargetTip, 650);
 
   const leftStatus = lastRunFailed && !isRunning
     ? "Run failed"

@@ -504,7 +504,7 @@ Do not expose the local signer service directly to the internet.
 
 ## 12. Browser QA and judge-demo readiness
 
-The supplied `FRONTEND_REPORT.md` records an earlier Playwright session:
+The supplied `docs/notes/FRONTEND_REPORT.md` records an earlier Playwright session:
 - landing, Oracle, Replay and Shield views were captured;
 - mobile and reduced-motion checks passed;
 - zero console/page errors were reported in that session;
