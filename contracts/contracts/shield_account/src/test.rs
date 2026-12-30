@@ -1,4 +1,5 @@
 use super::*;
+extern crate std;
 use soroban_sdk::{
     contract, contractimpl,
     testutils::{Address as _, Events, Ledger, MockAuth, MockAuthInvoke},
@@ -443,13 +444,7 @@ fn test_reserve_empty_and_reserve_too_small() {
     );
 
     let small_reserve = 200 * ONE_TOKEN;
-    let h = setup(
-        13_000_000,
-        16_000_000,
-        5_000 * ONE_TOKEN,
-        50,
-        small_reserve,
-    );
+    let h = setup(13_000_000, 16_000_000, 5_000 * ONE_TOKEN, 50, small_reserve);
     h.oracle()
         .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
     let res = h.shield().defend(&h.keeper);
@@ -653,13 +648,7 @@ fn test_defend_deletes_open_liquidation_auction() {
 #[test]
 fn test_owner_repay_above_debt_refunds_excess_without_touching_reserve() {
     let reserve_amt = 1_500 * ONE_TOKEN;
-    let h = setup(
-        13_000_000,
-        16_000_000,
-        5_000 * ONE_TOKEN,
-        50,
-        reserve_amt,
-    );
+    let h = setup(13_000_000, 16_000_000, 5_000 * ONE_TOKEN, 50, reserve_amt);
 
     let owner_before = h.usdc_token().balance(&h.owner);
     h.shield().repay(&h.usdc, &(7_000 * ONE_TOKEN));
@@ -713,13 +702,8 @@ fn test_set_params_rejects_invalid_values() {
         Err(Ok(Error::InvalidParams))
     );
     assert_eq!(
-        h.shield().try_set_params(
-            &13_000_000,
-            &16_000_000,
-            &(5_000 * ONE_TOKEN),
-            &50,
-            &0
-        ),
+        h.shield()
+            .try_set_params(&13_000_000, &16_000_000, &(5_000 * ONE_TOKEN), &50, &0),
         Err(Ok(Error::InvalidParams))
     );
     h.shield().set_params(
@@ -765,17 +749,13 @@ fn test_daily_cap_partial_repay_cap_reached_and_rollover() {
 
     // Still below trigger_hf (HF only rose modestly), so a second defend hits CapReached!
     assert!(h.shield().health().unwrap() < 13_000_000);
-    assert_eq!(
-        h.shield().try_defend(&h.keeper),
-        Err(Ok(Error::CapReached))
-    );
+    assert_eq!(h.shield().try_defend(&h.keeper), Err(Ok(Error::CapReached)));
 
     // Advance 23h59m — still inside the same window
-    h.env.ledger().set_timestamp(START_TS + WINDOW_DURATION_S - 1);
-    assert_eq!(
-        h.shield().try_defend(&h.keeper),
-        Err(Ok(Error::CapReached))
-    );
+    h.env
+        .ledger()
+        .set_timestamp(START_TS + WINDOW_DURATION_S - 1);
+    assert_eq!(h.shield().try_defend(&h.keeper), Err(Ok(Error::CapReached)));
 
     // Advance to 24h — window rolls over!
     h.env.ledger().set_timestamp(START_TS + WINDOW_DURATION_S);
@@ -835,10 +815,8 @@ fn test_defend_records_oracle_tier_when_present() {
         let soroban_sdk::xdr::ContractEventBody::V0(body) = &ev.body;
         if let soroban_sdk::xdr::ScVal::Map(Some(entries)) = &body.data {
             for entry in entries.iter() {
-                if let (
-                    soroban_sdk::xdr::ScVal::Symbol(k),
-                    soroban_sdk::xdr::ScVal::U32(v),
-                ) = (&entry.key, &entry.val)
+                if let (soroban_sdk::xdr::ScVal::Symbol(k), soroban_sdk::xdr::ScVal::U32(v)) =
+                    (&entry.key, &entry.val)
                 {
                     if k.as_slice() == b"oracle_tier" && *v == 1 {
                         found_tier = true;
@@ -886,10 +864,7 @@ fn test_daily_cap_accumulates_across_multiple_defends_in_same_window() {
 
     // Still unhealthy (HF ~1.284 < 1.30), so call 3 hits CapReached
     assert!(h.shield().health().unwrap() < 13_000_000);
-    assert_eq!(
-        h.shield().try_defend(&h.keeper),
-        Err(Ok(Error::CapReached))
-    );
+    assert_eq!(h.shield().try_defend(&h.keeper), Err(Ok(Error::CapReached)));
 }
 
 #[test]
@@ -906,10 +881,7 @@ fn test_defend_tiny_remaining_cap_returns_cap_reached() {
     );
     h.oracle()
         .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
-    assert_eq!(
-        h.shield().try_defend(&h.keeper),
-        Err(Ok(Error::CapReached))
-    );
+    assert_eq!(h.shield().try_defend(&h.keeper), Err(Ok(Error::CapReached)));
     assert_eq!(h.shield().get_reserve(), 1_000 * ONE_TOKEN);
     assert_eq!(h.shield().spent_in_window(), 0);
 }
@@ -1008,13 +980,7 @@ fn test_property_defend_invariants() {
         let xlm_price_14 = 5_500_000_000_000 + ((next() % 8_500_000_000_000) as i128);
 
         let h = setup_with_cap(
-            trigger_hf,
-            target_hf,
-            max_repay,
-            tip_bps,
-            reserve,
-            daily_cap,
-            false,
+            trigger_hf, target_hf, max_repay, tip_bps, reserve, daily_cap, false,
         );
         h.oracle()
             .set_price(&Asset::Stellar(h.xlm.clone()), &Some(xlm_price_14));
@@ -1055,4 +1021,567 @@ fn test_property_defend_invariants() {
             assert!(h.shield().spent_in_window() <= daily_cap);
         }
     }
+}
+
+#[test]
+fn test_phase0_blackout_repay_feasibility() {
+    let auction_args = |env: &Env, usdc: &Address, xlm: &Address| {
+        (
+            0u32,
+            soroban_sdk::vec![env, usdc.clone()],
+            soroban_sdk::vec![env, xlm.clone()],
+            50u32,
+        )
+    };
+
+    // 1. Fresh setup with HF < 1 and price available -> creating a liquidation auction SUCCEEDS.
+    {
+        let h1 = setup(
+            13_000_000,
+            16_000_000,
+            5_000 * ONE_TOKEN,
+            50,
+            1_500 * ONE_TOKEN,
+        );
+        h1.oracle()
+            .set_price(&Asset::Stellar(h1.xlm.clone()), &Some(6_490_000_000_000));
+        assert_eq!(h1.shield().health(), Some(9_735_000)); // 0.9735 < 1.0
+        assert!(h1.pool().try_get_auction(&0u32, &h1.shield_id).is_err());
+
+        let (atype, bid, lot, pct) = auction_args(&h1.env, &h1.usdc, &h1.xlm);
+        let auction = h1
+            .pool()
+            .try_new_auction(&atype, &h1.shield_id, &bid, &lot, &pct);
+        assert!(
+            auction.is_ok(),
+            "Step 1: auction should succeed when HF < 1 and price is available"
+        );
+    }
+
+    // 2 & 3. Identical fresh setup except XLM price is None (no auction exists beforehand):
+    // - Creating the auction with the exact same arguments MUST FAIL because price is missing.
+    // - With no open auction, Repay submit MUST SUCCEED and reduce both debt and payer balance.
+    let h2 = setup(
+        13_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h2.oracle()
+        .set_price(&Asset::Stellar(h2.xlm.clone()), &Some(6_490_000_000_000));
+    h2.oracle()
+        .set_price(&Asset::Stellar(h2.xlm.clone()), &None);
+    assert!(h2.pool().try_get_auction(&0u32, &h2.shield_id).is_err());
+
+    let (atype, bid, lot, pct) = auction_args(&h2.env, &h2.usdc, &h2.xlm);
+    let auction_no_price = h2
+        .pool()
+        .try_new_auction(&atype, &h2.shield_id, &bid, &lot, &pct);
+    let err = auction_no_price.expect_err("Step 2: auction must fail when oracle returns None");
+    std::println!("Step 2 auction error with missing price: {:?}", err);
+
+    assert!(h2.pool().try_get_auction(&0u32, &h2.shield_id).is_err());
+    let debt_before = h2
+        .pool()
+        .get_positions(&h2.shield_id)
+        .liabilities
+        .get(0)
+        .unwrap_or(0);
+    let payer_bal_before = h2.usdc_token().balance(&h2.owner);
+
+    let repay_res = h2.shield().try_repay(&h2.usdc, &(1_000 * ONE_TOKEN));
+    assert!(
+        repay_res.is_ok(),
+        "Step 3: Repay submit must succeed even when oracle returns None"
+    );
+
+    let debt_after = h2
+        .pool()
+        .get_positions(&h2.shield_id)
+        .liabilities
+        .get(0)
+        .unwrap_or(0);
+    let payer_bal_after = h2.usdc_token().balance(&h2.owner);
+    assert!(
+        debt_after < debt_before,
+        "Step 3: debt did not decrease ({debt_before} -> {debt_after})"
+    );
+    assert!(
+        payer_bal_after < payer_bal_before,
+        "Step 3: payer balance did not decrease ({payer_bal_before} -> {payer_bal_after})"
+    );
+}
+
+#[test]
+fn test_blackout_repay_success_and_event() {
+    let reserve_amt = 1_500 * ONE_TOKEN;
+    let h = setup(
+        11_000_000, // normal trigger 1.10
+        16_000_000, // target 1.60
+        5_000 * ONE_TOKEN,
+        50, // 0.50% tip
+        reserve_amt,
+    );
+
+    // OFF by default
+    assert!(!h.shield().get_blackout_config().enabled);
+
+    // Non-owner set_blackout rejected
+    h.env.mock_auths(&[MockAuth {
+        address: &h.other,
+        invoke: &MockAuthInvoke {
+            contract: &h.shield_id,
+            fn_name: "set_blackout",
+            args: (true, 13_000_000i128, 1_000 * ONE_TOKEN, 3_600u64, 300u64).into_val(&h.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(h
+        .shield()
+        .try_set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300)
+        .is_err());
+
+    h.env.mock_all_auths();
+    // blackout trigger_hf < normal trigger_hf rejected
+    assert_eq!(
+        h.shield()
+            .try_set_blackout(&true, &10_500_000, &(1_000 * ONE_TOKEN), &3_600, &300),
+        Err(Ok(Error::InvalidParams))
+    );
+
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+
+    // Crash XLM to $0.085 (HF = 1.275, between 1.10 normal trigger and 1.30 blackout trigger)
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    let hf_rec = h.shield().record_health().unwrap();
+    assert_eq!(hf_rec, 12_750_000);
+    assert_eq!(
+        h.shield().get_health_record(),
+        Some(HealthRecord {
+            hf: 12_750_000,
+            timestamp: START_TS,
+        })
+    );
+
+    // Blackout: XLM price becomes None. defend() fails, blackout_repay() succeeds.
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+    assert_eq!(
+        h.shield().try_defend(&h.keeper),
+        Err(Ok(Error::OracleUnavailable))
+    );
+
+    let debt_before = h
+        .pool()
+        .get_positions(&h.shield_id)
+        .liabilities
+        .get(0)
+        .unwrap_or(0);
+    let res = h.shield().blackout_repay(&h.keeper);
+    assert!(!h.env.events().all().events().is_empty());
+    assert_eq!(res.repaid, 1_000 * ONE_TOKEN);
+    assert_eq!(res.tip, 5 * ONE_TOKEN);
+    assert_eq!(res.recorded_hf, 12_750_000);
+    assert_eq!(res.recorded_at, START_TS);
+
+    assert_eq!(h.usdc_token().balance(&h.keeper), 5 * ONE_TOKEN);
+    assert_eq!(
+        h.shield().get_reserve(),
+        reserve_amt - (1_000 * ONE_TOKEN + 5 * ONE_TOKEN)
+    );
+    assert_eq!(
+        h.shield().spent_in_window(),
+        1_000 * ONE_TOKEN + 5 * ONE_TOKEN
+    );
+    let debt_after = h
+        .pool()
+        .get_positions(&h.shield_id)
+        .liabilities
+        .get(0)
+        .unwrap_or(0);
+    assert!(debt_after < debt_before);
+}
+
+#[test]
+fn test_blackout_repay_disabled() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::BlackoutDisabled))
+    );
+}
+
+#[test]
+fn test_blackout_repay_price_working() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::PriceStillAvailable))
+    );
+}
+
+#[test]
+fn test_blackout_repay_expired() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+
+    h.env.ledger().set_timestamp(START_TS + 3_601);
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::HealthRecordExpired))
+    );
+}
+
+#[test]
+fn test_blackout_repay_healthy_record() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    // At $0.118 HF = 1.77 >= 1.30
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::HealthRecordHealthy))
+    );
+}
+
+#[test]
+fn test_blackout_repay_cooldown() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        2_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(500 * ONE_TOKEN), &3_600, &300);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+
+    let first = h.shield().blackout_repay(&h.keeper);
+    assert_eq!(first.repaid, 500 * ONE_TOKEN);
+
+    // Within cooldown (299s later) -> CooldownActive
+    h.env.ledger().set_timestamp(START_TS + 299);
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::CooldownActive))
+    );
+
+    // After cooldown (300s later) -> succeeds
+    h.env.ledger().set_timestamp(START_TS + 300);
+    let second = h.shield().blackout_repay(&h.keeper);
+    assert_eq!(second.repaid, 500 * ONE_TOKEN);
+}
+
+#[test]
+fn test_blackout_repay_paused() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+    h.shield().pause();
+
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::Paused))
+    );
+}
+
+#[test]
+fn test_blackout_repay_open_auction() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(6_490_000_000_000));
+    h.shield().record_health();
+
+    h.pool().new_auction(
+        &0u32,
+        &h.shield_id,
+        &soroban_sdk::vec![&h.env, h.usdc.clone()],
+        &soroban_sdk::vec![&h.env, h.xlm.clone()],
+        &50u32,
+    );
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::OpenAuctionExists))
+    );
+}
+
+#[test]
+fn test_blackout_repay_daily_cap() {
+    let h = setup_with_cap(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        0, // 0 bps tip for exact cap math
+        2_000 * ONE_TOKEN,
+        400 * ONE_TOKEN,
+        false,
+    );
+    h.shield()
+        .set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &0);
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+
+    let res = h.shield().blackout_repay(&h.keeper);
+    assert_eq!(res.repaid, 400 * ONE_TOKEN);
+    assert_eq!(h.shield().remaining_cap(), 0);
+
+    assert_eq!(
+        h.shield().try_blackout_repay(&h.keeper),
+        Err(Ok(Error::CapReached))
+    );
+}
+
+#[test]
+fn test_blackout_repay_oracle_mismatch() {
+    let env = Env::default();
+    env.cost_estimate().budget().reset_unlimited();
+    env.ledger().set_timestamp(START_TS);
+    env.mock_all_auths_allowing_non_root_auth();
+
+    let admin = Address::generate(&env);
+    let lp = Address::generate(&env);
+    let owner = Address::generate(&env);
+    let keeper = Address::generate(&env);
+    let backstop = env.register(MockBackstop, ());
+    let blnd = Address::generate(&env);
+
+    let xlm = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+    let usdc = env
+        .register_stellar_asset_contract_v2(admin.clone())
+        .address();
+
+    StellarAssetClient::new(&env, &usdc).mint(&lp, &(1_000_000 * ONE_TOKEN));
+    StellarAssetClient::new(&env, &xlm).mint(&owner, &(200_000 * ONE_TOKEN));
+    StellarAssetClient::new(&env, &usdc).mint(&owner, &(50_000 * ONE_TOKEN));
+
+    let pool_oracle_id = env.register(MockOracle, ());
+    let pool_oracle = MockOracleClient::new(&env, &pool_oracle_id);
+    pool_oracle.set_price(&Asset::Stellar(usdc.clone()), &Some(ONE_USD_14));
+    pool_oracle.set_price(&Asset::Stellar(xlm.clone()), &Some(XLM_TRUE_14));
+
+    let shield_oracle_id = env.register(MockOracle, ());
+    let shield_oracle = MockOracleClient::new(&env, &shield_oracle_id);
+    shield_oracle.set_price(&Asset::Stellar(usdc.clone()), &Some(ONE_USD_14));
+    shield_oracle.set_price(&Asset::Stellar(xlm.clone()), &Some(XLM_CRASH_14));
+
+    let pool_id = env.register(
+        blend_pool::WASM,
+        (
+            admin,
+            String::from_str(&env, "TestPool"),
+            pool_oracle_id,
+            1_000_000u32,
+            8u32,
+            0i128,
+            backstop,
+            blnd,
+        ),
+    );
+    let pool = blend_pool::Client::new(&env, &pool_id);
+    pool.queue_set_reserve(&usdc, &default_reserve_cfg(0, 9_000_000, 10_000_000));
+    pool.set_reserve(&usdc);
+    pool.queue_set_reserve(&xlm, &default_reserve_cfg(1, 7_500_000, 10_000_000));
+    pool.set_reserve(&xlm);
+    pool.set_status(&0u32);
+
+    pool.submit(
+        &lp,
+        &lp,
+        &lp,
+        &soroban_sdk::vec![
+            &env,
+            blend_pool::Request {
+                request_type: 0,
+                address: usdc.clone(),
+                amount: 500_000 * ONE_TOKEN,
+            }
+        ],
+    );
+
+    let shield_id = env.register(
+        ShieldAccount,
+        (
+            owner,
+            pool_id,
+            shield_oracle_id,
+            usdc.clone(),
+            11_000_000i128,
+            16_000_000i128,
+            5_000 * ONE_TOKEN,
+            50u32,
+            DEFAULT_DAILY_CAP,
+        ),
+    );
+    let shield = ShieldAccountClient::new(&env, &shield_id);
+    shield.supply_collateral(&xlm, &(100_000 * ONE_TOKEN));
+    shield.borrow(&usdc, &(5_000 * ONE_TOKEN));
+    shield.deposit_reserve(&(1_500 * ONE_TOKEN));
+    shield.set_blackout(&true, &13_000_000, &(1_000 * ONE_TOKEN), &3_600, &300);
+    shield.record_health();
+    shield_oracle.set_price(&Asset::Stellar(xlm), &None);
+
+    assert_eq!(
+        shield.try_blackout_repay(&keeper),
+        Err(Ok(Error::OracleMismatch))
+    );
+}
+
+#[test]
+fn test_record_health_errors_and_clears() {
+    let h = setup(
+        11_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+
+    // Record health at $0.118, then verify owner position actions clear it.
+    assert!(h.shield().record_health().is_some());
+    assert!(h.shield().get_health_record().is_some());
+    h.shield().supply_collateral(&h.xlm, &(1_000 * ONE_TOKEN));
+    assert_eq!(h.shield().get_health_record(), None);
+
+    assert!(h.shield().record_health().is_some());
+    h.shield().borrow(&h.usdc, &(100 * ONE_TOKEN));
+    assert_eq!(h.shield().get_health_record(), None);
+
+    assert!(h.shield().record_health().is_some());
+    h.shield().withdraw_collateral(&h.xlm, &(1_000 * ONE_TOKEN));
+    assert_eq!(h.shield().get_health_record(), None);
+
+    // record_health fails when price is unavailable
+    h.oracle().set_price(&Asset::Stellar(h.xlm.clone()), &None);
+    assert_eq!(
+        h.shield().try_record_health(),
+        Err(Ok(Error::OracleUnavailable))
+    );
+
+    // Restore price, record health, then full owner repay clears debt & record;
+    // record_health on zero debt returns None and keeps record cleared.
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_TRUE_14));
+    assert!(h.shield().record_health().is_some());
+    h.shield().repay(&h.usdc, &(6_000 * ONE_TOKEN));
+    assert_eq!(h.shield().get_health_record(), None);
+    assert_eq!(h.shield().record_health(), None);
+    assert_eq!(h.shield().get_health_record(), None);
+}
+
+#[test]
+fn test_defend_clears_health_record() {
+    let h = setup(
+        13_000_000,
+        16_000_000,
+        5_000 * ONE_TOKEN,
+        50,
+        1_500 * ONE_TOKEN,
+    );
+
+    // Record health while healthy (defend no-op must NOT clear it), then crash & defend (repaid > 0 must clear it).
+    h.shield().record_health();
+    assert!(h.shield().get_health_record().is_some());
+    let noop = h.shield().defend(&h.keeper);
+    assert_eq!(noop.repaid, 0);
+    assert!(h.shield().get_health_record().is_some());
+
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    assert!(h.shield().get_health_record().is_some());
+
+    let res = h.shield().defend(&h.keeper);
+    assert!(res.repaid > 0);
+    assert_eq!(h.shield().get_health_record(), None);
+}
+
+#[test]
+fn test_defend_clears_health_record() {
+    let h = setup(13_000_000, 16_000_000, 5_000 * ONE_TOKEN, 50, 1_500 * ONE_TOKEN);
+
+    // Record health while healthy (defend no-op must NOT clear it), then crash & defend (repaid > 0 must clear it).
+    h.shield().record_health();
+    assert!(h.shield().get_health_record().is_some());
+    let noop = h.shield().defend(&h.keeper);
+    assert_eq!(noop.repaid, 0);
+    assert!(h.shield().get_health_record().is_some());
+
+    h.oracle()
+        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
+    h.shield().record_health();
+    assert!(h.shield().get_health_record().is_some());
+
+    let res = h.shield().defend(&h.keeper);
+    assert!(res.repaid > 0);
+    assert_eq!(h.shield().get_health_record(), None);
 }

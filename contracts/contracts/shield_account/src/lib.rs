@@ -8,7 +8,8 @@
 use soroban_sdk::{
     auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, symbol_short,
-    token::TokenClient, vec, Address, Env, IntoVal, Map, Symbol, Val, Vec, U256,
+    token::TokenClient,
+    vec, Address, Env, IntoVal, Map, Symbol, Val, Vec, U256,
 };
 
 pub const SCALAR_7: i128 = 10_000_000;
@@ -100,6 +101,17 @@ pub struct Reserve {
     pub scalar: i128,
 }
 
+/// Blend v2 PoolConfig struct (alphabetical field order).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PoolConfig {
+    pub bstop_rate: u32,
+    pub max_positions: u32,
+    pub min_collateral: i128,
+    pub oracle: Address,
+    pub status: u32,
+}
+
 /// Immutable & mutable Shield configuration.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -140,6 +152,49 @@ pub struct DefendResult {
     pub hf_after: Option<i128>,
 }
 
+/// Blackout Repay configuration (OFF by default).
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlackoutConfig {
+    pub enabled: bool,
+    pub trigger_hf: i128,
+    pub max_repay: i128,
+    pub expiry_secs: u64,
+    pub cooldown_secs: u64,
+}
+
+/// Last recorded health factor snapshot while oracle prices were available.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HealthRecord {
+    pub hf: i128,
+    pub timestamp: u64,
+}
+
+/// Event emitted on every successful `blackout_repay` call.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlackoutRepayEvent {
+    #[topic]
+    pub keeper: Address,
+    pub repaid: i128,
+    pub tip: i128,
+    pub recorded_hf: i128,
+    pub recorded_at: u64,
+    pub spent_in_window: i128,
+    pub remaining_cap: i128,
+}
+
+/// Return value of `blackout_repay`.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BlackoutRepayResult {
+    pub repaid: i128,
+    pub tip: i128,
+    pub recorded_hf: i128,
+    pub recorded_at: u64,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum DataKey {
@@ -148,6 +203,9 @@ enum DataKey {
     Paused,
     WindowStart,
     WindowSpent,
+    BlackoutConfig,
+    HealthRecord,
+    LastBlackoutRepayAt,
 }
 
 #[contracterror]
@@ -164,6 +222,14 @@ pub enum Error {
     RepayAssetNotInPool = 8,
     MathOverflow = 9,
     CapReached = 10,
+    BlackoutDisabled = 11,
+    OracleMismatch = 12,
+    PriceStillAvailable = 13,
+    NoHealthRecord = 14,
+    HealthRecordExpired = 15,
+    HealthRecordHealthy = 16,
+    CooldownActive = 17,
+    OpenAuctionExists = 18,
 }
 
 struct PositionSummary {
@@ -228,7 +294,10 @@ impl ShieldAccount {
     }
 
     pub fn is_paused(env: Env) -> bool {
-        env.storage().instance().get(&DataKey::Paused).unwrap_or(false)
+        env.storage()
+            .instance()
+            .get(&DataKey::Paused)
+            .unwrap_or(false)
     }
 
     /// Total `repay + tip` spent by `defend()` in the current active 24-hour window.
@@ -264,6 +333,14 @@ impl ShieldAccount {
         Ok(Self::hf_from_summary(&env, &summary))
     }
 
+    pub fn get_blackout_config(env: Env) -> BlackoutConfig {
+        Self::load_blackout_config(&env)
+    }
+
+    pub fn get_health_record(env: Env) -> Option<HealthRecord> {
+        env.storage().instance().get(&DataKey::HealthRecord)
+    }
+
     // ---- Owner-only functions ----
 
     pub fn supply_collateral(env: Env, asset: Address, amount: i128) -> Result<Positions, Error> {
@@ -273,7 +350,7 @@ impl ShieldAccount {
         let cfg = Self::require_owner(&env)?;
         let shield = env.current_contract_address();
         TokenClient::new(&env, &asset).transfer(&cfg.owner, &shield, &amount);
-        Ok(Self::pool_submit(
+        let positions = Self::pool_submit(
             &env,
             &cfg.pool,
             &shield,
@@ -282,7 +359,9 @@ impl ShieldAccount {
             REQ_SUPPLY_COLLATERAL,
             &asset,
             amount,
-        ))
+        );
+        Self::clear_health_record(&env);
+        Ok(positions)
     }
 
     pub fn borrow(env: Env, asset: Address, amount: i128) -> Result<Positions, Error> {
@@ -291,16 +370,11 @@ impl ShieldAccount {
         }
         let cfg = Self::require_owner(&env)?;
         let shield = env.current_contract_address();
-        Ok(Self::pool_submit(
-            &env,
-            &cfg.pool,
-            &shield,
-            &shield,
-            &cfg.owner,
-            REQ_BORROW,
-            &asset,
-            amount,
-        ))
+        let positions = Self::pool_submit(
+            &env, &cfg.pool, &shield, &shield, &cfg.owner, REQ_BORROW, &asset, amount,
+        );
+        Self::clear_health_record(&env);
+        Ok(positions)
     }
 
     /// Owner-initiated repay. Does NOT count against the 24-hour `defend()` spend cap.
@@ -315,19 +389,13 @@ impl ShieldAccount {
         let bal_before = token.balance(&shield);
         token.transfer(&cfg.owner, &shield, &amount);
         let positions = Self::pool_submit(
-            &env,
-            &cfg.pool,
-            &shield,
-            &shield,
-            &shield,
-            REQ_REPAY,
-            &asset,
-            amount,
+            &env, &cfg.pool, &shield, &shield, &shield, REQ_REPAY, &asset, amount,
         );
         let bal_after = token.balance(&shield);
         if bal_after > bal_before {
             token.transfer(&shield, &cfg.owner, &(bal_after - bal_before));
         }
+        Self::clear_health_record(&env);
         Ok(positions)
     }
 
@@ -337,7 +405,7 @@ impl ShieldAccount {
         }
         let cfg = Self::require_owner(&env)?;
         let shield = env.current_contract_address();
-        Ok(Self::pool_submit(
+        let positions = Self::pool_submit(
             &env,
             &cfg.pool,
             &shield,
@@ -346,7 +414,9 @@ impl ShieldAccount {
             REQ_WITHDRAW_COLLATERAL,
             &asset,
             amount,
-        ))
+        );
+        Self::clear_health_record(&env);
+        Ok(positions)
     }
 
     pub fn deposit_reserve(env: Env, amount: i128) -> Result<i128, Error> {
@@ -407,6 +477,207 @@ impl ShieldAccount {
         Self::require_owner(&env)?;
         env.storage().instance().set(&DataKey::Paused, &false);
         Ok(())
+    }
+
+    /// Configure Blackout Repay (OFF by default). `trigger_hf` must be >= normal `trigger_hf`.
+    pub fn set_blackout(
+        env: Env,
+        enabled: bool,
+        trigger_hf: i128,
+        max_repay: i128,
+        expiry_secs: u64,
+        cooldown_secs: u64,
+    ) -> Result<(), Error> {
+        let cfg = Self::require_owner(&env)?;
+        if enabled && (trigger_hf < cfg.trigger_hf || max_repay <= 0 || expiry_secs == 0) {
+            return Err(Error::InvalidParams);
+        }
+        let bcfg = BlackoutConfig {
+            enabled,
+            trigger_hf,
+            max_repay,
+            expiry_secs,
+            cooldown_secs,
+        };
+        env.storage()
+            .instance()
+            .set(&DataKey::BlackoutConfig, &bcfg);
+        Ok(())
+    }
+
+    /// Record the Shield's current health factor and timestamp while oracle prices are available.
+    /// Anyone may call. Clears the stored record if the Shield has no debt.
+    pub fn record_health(env: Env) -> Result<Option<i128>, Error> {
+        let cfg = Self::load_config(&env);
+        let summary = Self::compute_position_summary(&env, &cfg)?;
+        match Self::hf_from_summary(&env, &summary) {
+            Some(hf) => {
+                let rec = HealthRecord {
+                    hf,
+                    timestamp: env.ledger().timestamp(),
+                };
+                env.storage().instance().set(&DataKey::HealthRecord, &rec);
+                Ok(Some(hf))
+            }
+            None => {
+                Self::clear_health_record(&env);
+                Ok(None)
+            }
+        }
+    }
+
+    /// Repay a bounded amount during an oracle blackout when a recent health record
+    /// shows the position was below `blackout.trigger_hf`.
+    pub fn blackout_repay(env: Env, keeper: Address) -> Result<BlackoutRepayResult, Error> {
+        keeper.require_auth();
+
+        let blackout = Self::load_blackout_config(&env);
+        if !blackout.enabled {
+            return Err(Error::BlackoutDisabled);
+        }
+        if Self::is_paused(env.clone()) {
+            return Err(Error::Paused);
+        }
+
+        let reserve = Self::get_reserve(env.clone());
+        if reserve <= 0 {
+            return Err(Error::EmptyReserve);
+        }
+
+        let cfg = Self::load_config(&env);
+        let pool_cfg: PoolConfig =
+            env.invoke_contract(&cfg.pool, &Symbol::new(&env, "get_config"), vec![&env]);
+        if pool_cfg.oracle != cfg.oracle {
+            return Err(Error::OracleMismatch);
+        }
+
+        let record: HealthRecord = env
+            .storage()
+            .instance()
+            .get(&DataKey::HealthRecord)
+            .ok_or(Error::NoHealthRecord)?;
+        let now = env.ledger().timestamp();
+        if now.saturating_sub(record.timestamp) > blackout.expiry_secs {
+            return Err(Error::HealthRecordExpired);
+        }
+        if record.hf >= blackout.trigger_hf {
+            return Err(Error::HealthRecordHealthy);
+        }
+
+        if let Some(last_at) = env
+            .storage()
+            .instance()
+            .get::<DataKey, u64>(&DataKey::LastBlackoutRepayAt)
+        {
+            if now.saturating_sub(last_at) < blackout.cooldown_secs {
+                return Err(Error::CooldownActive);
+            }
+        }
+
+        let shield = env.current_contract_address();
+        if Self::has_open_liquidation_auction(&env, &cfg.pool, &shield) {
+            return Err(Error::OpenAuctionExists);
+        }
+
+        // Inspect position assets without requiring prices: at least one asset in the
+        // position must have an unavailable price, and we read repay_debt_underlying directly.
+        let (any_missing_price, repay_debt_underlying) =
+            Self::inspect_blackout_position(&env, &cfg, &shield)?;
+        if !any_missing_price {
+            return Err(Error::PriceStillAvailable);
+        }
+        if repay_debt_underlying <= 0 {
+            return Err(Error::RepayAssetNotInPool);
+        }
+
+        let (spent_now, win_start, win_expired) = Self::current_window(&env);
+        let rem_cap = cfg.daily_cap.saturating_sub(spent_now).max(0);
+        if rem_cap <= 0 {
+            return Err(Error::CapReached);
+        }
+
+        let mut repay = blackout.max_repay.min(repay_debt_underlying);
+        let max_repay_with_reserve =
+            Self::mul_div_floor(&env, reserve, BPS_DENOM, BPS_DENOM + (cfg.tip_bps as i128))?;
+        repay = repay.min(max_repay_with_reserve);
+        if repay <= 0 {
+            return Err(Error::InsufficientReserve);
+        }
+
+        let max_repay_with_cap =
+            Self::mul_div_floor(&env, rem_cap, BPS_DENOM, BPS_DENOM + (cfg.tip_bps as i128))?;
+        repay = repay.min(max_repay_with_cap);
+        if repay <= 0 {
+            return Err(Error::CapReached);
+        }
+
+        let tip = Self::mul_div_floor(&env, repay, cfg.tip_bps as i128, BPS_DENOM)?;
+        let total_spend = repay.checked_add(tip).ok_or(Error::MathOverflow)?;
+        if total_spend > reserve {
+            return Err(Error::InsufficientReserve);
+        }
+        if total_spend > rem_cap {
+            return Err(Error::CapReached);
+        }
+
+        let token = TokenClient::new(&env, &cfg.repay_asset);
+        if token.balance(&shield) < total_spend {
+            return Err(Error::InsufficientReserve);
+        }
+
+        let new_reserve = reserve - total_spend;
+        let new_window_start = if win_expired { now } else { win_start };
+        let new_spent = spent_now
+            .checked_add(total_spend)
+            .ok_or(Error::MathOverflow)?;
+        let new_rem_cap = cfg.daily_cap.saturating_sub(new_spent).max(0);
+
+        env.storage()
+            .instance()
+            .set(&DataKey::Reserve, &new_reserve);
+        env.storage()
+            .instance()
+            .set(&DataKey::WindowStart, &new_window_start);
+        env.storage()
+            .instance()
+            .set(&DataKey::WindowSpent, &new_spent);
+        env.storage()
+            .instance()
+            .set(&DataKey::LastBlackoutRepayAt, &now);
+
+        // Repay-only without DeleteLiquidationAuction.
+        Self::pool_submit(
+            &env,
+            &cfg.pool,
+            &shield,
+            &shield,
+            &shield,
+            REQ_REPAY,
+            &cfg.repay_asset,
+            repay,
+        );
+
+        if tip > 0 {
+            token.transfer(&shield, &keeper, &tip);
+        }
+
+        BlackoutRepayEvent {
+            keeper,
+            repaid: repay,
+            tip,
+            recorded_hf: record.hf,
+            recorded_at: record.timestamp,
+            spent_in_window: new_spent,
+            remaining_cap: new_rem_cap,
+        }
+        .publish(&env);
+
+        Ok(BlackoutRepayResult {
+            repaid: repay,
+            tip,
+            recorded_hf: record.hf,
+            recorded_at: record.timestamp,
+        })
     }
 
     // ---- Permissionless keeper rescue ----
@@ -506,12 +777,8 @@ impl ShieldAccount {
             .min(summary.repay_debt_underlying);
 
         // Fit both repay and keeper tip inside `reserve`.
-        let max_repay_with_reserve = Self::mul_div_floor(
-            &env,
-            reserve,
-            BPS_DENOM,
-            BPS_DENOM + (cfg.tip_bps as i128),
-        )?;
+        let max_repay_with_reserve =
+            Self::mul_div_floor(&env, reserve, BPS_DENOM, BPS_DENOM + (cfg.tip_bps as i128))?;
         repay = repay.min(max_repay_with_reserve);
 
         if repay <= 0 {
@@ -519,12 +786,8 @@ impl ShieldAccount {
         }
 
         // Fit both repay and keeper tip inside the remaining 24-hour cap.
-        let max_repay_with_cap = Self::mul_div_floor(
-            &env,
-            rem_cap,
-            BPS_DENOM,
-            BPS_DENOM + (cfg.tip_bps as i128),
-        )?;
+        let max_repay_with_cap =
+            Self::mul_div_floor(&env, rem_cap, BPS_DENOM, BPS_DENOM + (cfg.tip_bps as i128))?;
         repay = repay.min(max_repay_with_cap);
 
         if repay <= 0 {
@@ -553,16 +816,21 @@ impl ShieldAccount {
         } else {
             win_start
         };
-        let new_spent = spent_now.checked_add(total_spend).ok_or(Error::MathOverflow)?;
+        let new_spent = spent_now
+            .checked_add(total_spend)
+            .ok_or(Error::MathOverflow)?;
         let new_rem_cap = cfg.daily_cap.saturating_sub(new_spent).max(0);
 
-        env.storage().instance().set(&DataKey::Reserve, &new_reserve);
+        env.storage()
+            .instance()
+            .set(&DataKey::Reserve, &new_reserve);
         env.storage()
             .instance()
             .set(&DataKey::WindowStart, &new_window_start);
         env.storage()
             .instance()
             .set(&DataKey::WindowSpent, &new_spent);
+        Self::clear_health_record(&env);
 
         // Repay-only path: send funds only to the pool (Repay) and keeper's tip.
         // If an open liquidation auction exists on the Shield, delete it in the same submit().
@@ -619,6 +887,68 @@ impl ShieldAccount {
             .expect("shield not initialized")
     }
 
+    fn load_blackout_config(env: &Env) -> BlackoutConfig {
+        env.storage()
+            .instance()
+            .get(&DataKey::BlackoutConfig)
+            .unwrap_or(BlackoutConfig {
+                enabled: false,
+                trigger_hf: 0,
+                max_repay: 0,
+                expiry_secs: 0,
+                cooldown_secs: 0,
+            })
+    }
+
+    fn clear_health_record(env: &Env) {
+        env.storage().instance().remove(&DataKey::HealthRecord);
+    }
+
+    fn inspect_blackout_position(
+        env: &Env,
+        cfg: &ShieldConfig,
+        shield: &Address,
+    ) -> Result<(bool, i128), Error> {
+        let positions: Positions = env.invoke_contract(
+            &cfg.pool,
+            &Symbol::new(env, "get_positions"),
+            vec![env, shield.into_val(env)],
+        );
+        let reserve_list: Vec<Address> =
+            env.invoke_contract(&cfg.pool, &Symbol::new(env, "get_reserve_list"), vec![env]);
+
+        let mut any_missing_price = false;
+        let mut repay_debt_underlying: i128 = 0;
+
+        for i in 0..reserve_list.len() {
+            let asset = reserve_list.get_unchecked(i);
+            let b_bal = positions.collateral.get(i).unwrap_or(0);
+            let d_bal = positions.liabilities.get(i).unwrap_or(0);
+            let is_repay_asset = asset == cfg.repay_asset;
+
+            if b_bal == 0 && d_bal == 0 && !is_repay_asset {
+                continue;
+            }
+
+            if (b_bal > 0 || d_bal > 0)
+                && Self::query_oracle_price(env, &cfg.oracle, &asset).is_err()
+            {
+                any_missing_price = true;
+            }
+
+            if is_repay_asset && d_bal > 0 {
+                let res: Reserve = env.invoke_contract(
+                    &cfg.pool,
+                    &Symbol::new(env, "get_reserve"),
+                    vec![env, asset.into_val(env)],
+                );
+                repay_debt_underlying = Self::mul_div_ceil(env, d_bal, res.data.d_rate, SCALAR_12)?;
+            }
+        }
+
+        Ok((any_missing_price, repay_debt_underlying))
+    }
+
     fn require_owner(env: &Env) -> Result<ShieldConfig, Error> {
         let cfg = Self::load_config(env);
         cfg.owner.require_auth();
@@ -652,10 +982,7 @@ impl ShieldAccount {
         tip_bps: u32,
         daily_cap: i128,
     ) -> Result<(), Error> {
-        if trigger_hf < MIN_TRIGGER_HF
-            || target_hf < trigger_hf
-            || max_repay <= 0
-            || daily_cap <= 0
+        if trigger_hf < MIN_TRIGGER_HF || target_hf < trigger_hf || max_repay <= 0 || daily_cap <= 0
         {
             return Err(Error::InvalidParams);
         }
@@ -766,11 +1093,8 @@ impl ShieldAccount {
             &Symbol::new(env, "get_positions"),
             vec![env, shield.into_val(env)],
         );
-        let reserve_list: Vec<Address> = env.invoke_contract(
-            &cfg.pool,
-            &Symbol::new(env, "get_reserve_list"),
-            vec![env],
-        );
+        let reserve_list: Vec<Address> =
+            env.invoke_contract(&cfg.pool, &Symbol::new(env, "get_reserve_list"), vec![env]);
 
         let mut collateral_base: i128 = 0;
         let mut liability_base: i128 = 0;
@@ -807,8 +1131,12 @@ impl ShieldAccount {
 
             if b_bal > 0 {
                 let b_underlying = Self::mul_div_floor(env, b_bal, reserve.data.b_rate, SCALAR_12)?;
-                let eff_coll =
-                    Self::mul_div_floor(env, b_underlying, reserve.config.c_factor as i128, SCALAR_7)?;
+                let eff_coll = Self::mul_div_floor(
+                    env,
+                    b_underlying,
+                    reserve.config.c_factor as i128,
+                    SCALAR_7,
+                )?;
                 let coll_base = Self::mul_div_floor(env, price, eff_coll, reserve.scalar)?;
                 collateral_base = collateral_base
                     .checked_add(coll_base)
@@ -817,8 +1145,12 @@ impl ShieldAccount {
 
             if d_bal > 0 {
                 let d_underlying = Self::mul_div_ceil(env, d_bal, reserve.data.d_rate, SCALAR_12)?;
-                let eff_liab =
-                    Self::mul_div_ceil(env, d_underlying, SCALAR_7, reserve.config.l_factor as i128)?;
+                let eff_liab = Self::mul_div_ceil(
+                    env,
+                    d_underlying,
+                    SCALAR_7,
+                    reserve.config.l_factor as i128,
+                )?;
                 let liab_base = Self::mul_div_ceil(env, price, eff_liab, reserve.scalar)?;
                 liability_base = liability_base
                     .checked_add(liab_base)
