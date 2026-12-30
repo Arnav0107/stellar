@@ -160,22 +160,23 @@ const server = http.createServer(async (req, res) => {
       s2B: readJsonIfExists(path.join(RESULTS_DIR, "s2-B.json")),
       s3B: readJsonIfExists(path.join(RESULTS_DIR, "s3-B.json")),
       shield: readJsonIfExists(path.join(RESULTS_DIR, "shield.json")),
+      blackout: readJsonIfExists(path.join(RESULTS_DIR, "blackout.json")),
       experiments: readJsonIfExists(path.join(RESULTS_DIR, "experiments.json")),
     });
     return;
   }
 
-  // POST /replay/s1?pool=A|B, /replay/s2?pool=A|B, /replay/s3, /replay/reset, /replay/shield
-  const replayMatch = /^\/replay\/(s1|s2|s3|reset|shield)$/.exec(url.pathname);
+  // POST /replay/s1?pool=A|B, /replay/s2?pool=A|B, /replay/s3, /replay/reset, /replay/shield, /replay/blackout
+  const replayMatch = /^\/replay\/(s1|s2|s3|reset|shield|blackout)$/.exec(url.pathname);
   if (req.method === "POST" && replayMatch) {
     if (busy || replayState.running) {
       sendJson(res, 409, { ok: false, error: "Another transaction or replay job is already running." });
       return;
     }
     const job = replayMatch[1];
-    if (job === "reset" || job === "shield" || job === "s3") {
+    if (job === "reset" || job === "shield" || job === "s3" || job === "blackout") {
       busy = true;
-      startReplayJob(job, job === "s3" ? "B" : null, path.join(ROOT_DIR, `replay/${job}.mjs`));
+      startReplayJob(job, job === "s3" || job === "blackout" ? "B" : null, path.join(ROOT_DIR, `replay/${job}.mjs`));
       sendJson(res, 202, { ok: true, ...replayState });
       return;
     }

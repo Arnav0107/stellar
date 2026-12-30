@@ -17,24 +17,25 @@ async function loadTargetShields(server, dep, bobPub) {
   const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   if (args.length > 0) return args;
 
-  // Prefer discovering registered Shields directly from ShieldFactory.
-  if (dep.contracts?.shieldFactory) {
+  const ids = [];
+  for (const key of ["shieldFactoryV2", "shieldFactory"]) {
+    const fid = dep.contracts?.[key];
+    if (!fid) continue;
     try {
-      const list = await simulateView(
-        server,
-        bobPub,
-        dep.contracts.shieldFactory,
-        "shields"
-      );
-      if (Array.isArray(list) && list.length > 0) {
-        return list.map(String);
+      const list = await simulateView(server, bobPub, fid, "shields");
+      if (Array.isArray(list)) {
+        for (const s of list) {
+          const str = String(s);
+          if (!ids.includes(str)) ids.push(str);
+        }
       }
     } catch (err) {
       console.warn(
-        `[autodefend] factory.shields() lookup failed (${err.message}); falling back to shield.json`
+        `[autodefend] ${key}.shields() lookup failed (${err.message})`
       );
     }
   }
+  if (ids.length > 0) return ids;
 
   const shieldJsonPath = path.join(RESULTS_DIR, "shield.json");
   if (!fs.existsSync(shieldJsonPath)) {
@@ -97,13 +98,46 @@ async function inspectAndDefend(server, dep, bobKp, shieldId) {
     return;
   }
 
+  let blackoutCfg = null;
+  try {
+    blackoutCfg = await simulateView(server, bobPub, shieldId, "get_blackout_config");
+  } catch {
+    blackoutCfg = null;
+  }
+
   let healthVal;
   try {
     healthVal = await simulateView(server, bobPub, shieldId, "health");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/Error\(Contract,\s*#5\)/.test(msg)) {
-      console.log(`[autodefend] ${shieldId}: skipped (oracle RED / unavailable)`);
+      if (blackoutCfg?.enabled) {
+        console.log(
+          `[autodefend] ${shieldId}: oracle RED / unavailable — attempting blackout_repay(${bobPub})...`
+        );
+        try {
+          const res = await submitContractCall(
+            server,
+            dep,
+            bobKp,
+            shieldId,
+            "blackout_repay",
+            Address.fromString(bobPub).toScVal()
+          );
+          const out = res.rawReturnValue ? scValToNative(res.rawReturnValue) : null;
+          const repaid = out?.repaid !== undefined ? Number(out.repaid) / 1e7 : null;
+          const tip = out?.tip !== undefined ? Number(out.tip) / 1e7 : null;
+          console.log(
+            `[autodefend] ${shieldId}: blackout_repay tx=${res.txHash} repaid=${repaid ?? "?"} tip=${tip ?? "?"}`
+          );
+        } catch (bErr) {
+          console.log(
+            `[autodefend] ${shieldId}: blackout_repay skipped (${bErr instanceof Error ? bErr.message : String(bErr)})`
+          );
+        }
+      } else {
+        console.log(`[autodefend] ${shieldId}: skipped (oracle RED / unavailable)`);
+      }
     } else {
       console.log(`[autodefend] ${shieldId}: skipped (health() failed: ${msg})`);
     }
@@ -127,6 +161,38 @@ async function inspectAndDefend(server, dep, bobKp, shieldId) {
   const triggerHf7 = BigInt(cfg.trigger_hf);
   const hfFloat = Number(hf7) / 1e7;
   const triggerFloat = Number(triggerHf7) / 1e7;
+
+  // Record/refresh health snapshot only when below blackout trigger, or to overwrite
+  // an outdated low record once HF has recovered.
+  if (blackoutCfg?.enabled) {
+    const blackoutTrigger7 = BigInt(blackoutCfg.trigger_hf);
+    const expiryS = Number(blackoutCfg.expiry_secs || 0);
+    let rec = null;
+    try {
+      rec = await simulateView(server, bobPub, shieldId, "get_health_record");
+    } catch {
+      rec = null;
+    }
+    const nowS = Math.floor(Date.now() / 1000);
+    const recAgeS = rec ? nowS - Number(rec.timestamp) : Infinity;
+    const halfExpiry = expiryS > 0 ? expiryS / 2 : Infinity;
+    const needsRefresh =
+      (hf7 < blackoutTrigger7 && (!rec || recAgeS >= halfExpiry)) ||
+      (hf7 >= blackoutTrigger7 && rec && BigInt(rec.hf) < blackoutTrigger7);
+
+    if (needsRefresh) {
+      try {
+        const rRes = await submitContractCall(server, dep, bobKp, shieldId, "record_health");
+        console.log(
+          `[autodefend] ${shieldId}: record_health tx=${rRes.txHash} (HF=${hfFloat.toFixed(4)})`
+        );
+      } catch (rErr) {
+        console.warn(
+          `[autodefend] ${shieldId}: record_health failed: ${rErr instanceof Error ? rErr.message : String(rErr)}`
+        );
+      }
+    }
+  }
 
   if (hf7 >= triggerHf7) {
     console.log(

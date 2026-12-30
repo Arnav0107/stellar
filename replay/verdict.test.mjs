@@ -5,6 +5,7 @@ import {
   evaluateS2Verdict,
   evaluateS3Verdict,
   evaluateS4Verdict,
+  evaluateBlackoutVerdict,
   hasContractError,
   hasWasmVmInvalidAction,
 } from "./verdict.mjs";
@@ -349,5 +350,73 @@ describe("evaluateS4Verdict", () => {
   });
   it("returns FAILED TO RUN when hfAfterDefend is null", () => {
     assert.equal(evaluateS4Verdict({ repaid: 500, hfAfterDefend: null }), "FAILED TO RUN");
+  });
+});
+
+describe("evaluateBlackoutVerdict", () => {
+  it("returns BLACKOUT PROTECTED when defend failed, blackoutRepaid > 0, A liquidatable, B safe", () => {
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: true,
+        blackoutRepaid: 850,
+        auctionASucceeded: true,
+        auctionBSucceeded: false,
+      }),
+      "BLACKOUT PROTECTED"
+    );
+  });
+
+  it("returns FAILED TO RUN if defend did not fail", () => {
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: false,
+        blackoutRepaid: 850,
+        auctionASucceeded: true,
+        auctionBSucceeded: false,
+      }),
+      "FAILED TO RUN"
+    );
+  });
+
+  it("returns FAILED TO RUN if blackoutRepaid is 0 or null", () => {
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: true,
+        blackoutRepaid: 0,
+        auctionASucceeded: true,
+        auctionBSucceeded: false,
+      }),
+      "FAILED TO RUN"
+    );
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: true,
+        blackoutRepaid: null,
+        auctionASucceeded: true,
+        auctionBSucceeded: false,
+      }),
+      "FAILED TO RUN"
+    );
+  });
+
+  it("returns FAILED TO RUN if A is not liquidatable or B is liquidatable", () => {
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: true,
+        blackoutRepaid: 850,
+        auctionASucceeded: false,
+        auctionBSucceeded: false,
+      }),
+      "FAILED TO RUN"
+    );
+    assert.equal(
+      evaluateBlackoutVerdict({
+        defendFailed: true,
+        blackoutRepaid: 850,
+        auctionASucceeded: true,
+        auctionBSucceeded: true,
+      }),
+      "FAILED TO RUN"
+    );
   });
 });

@@ -143,6 +143,41 @@ export interface ShieldResultJson {
   steps: ReplayStep[];
 }
 
+export interface BlackoutShieldSide {
+  shieldId: string;
+  owner: string;
+  blackoutEnabled: boolean;
+  hfInitial: number | null;
+  recordedHf?: number | null;
+  hfAfterRestore: number | null;
+  debtInitial: number;
+  debtAfter: number;
+  reserveInitial: number;
+  reserveAfter: number;
+  repaid?: number;
+  tip?: number;
+  recordHealthTx?: string;
+  blackoutRepayTx?: string;
+  defendRejectedNote?: string;
+  auctionSucceeded: boolean;
+  auctionRejectedNote?: string;
+  auctionOutcome: "LIQUIDATABLE" | "SAFE" | string;
+}
+
+export interface BlackoutResultJson {
+  scenario: string;
+  name: string;
+  pool: string;
+  poolId: string;
+  oracle: string;
+  factoryV2Id?: string;
+  ranAt: string;
+  verdict: string;
+  shieldA: BlackoutShieldSide;
+  shieldB: BlackoutShieldSide;
+  steps: ReplayStep[];
+}
+
 export interface FactoryShieldSummary {
   shieldId: string;
   owner: string;

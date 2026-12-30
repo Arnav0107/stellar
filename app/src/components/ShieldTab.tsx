@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEPLOYMENT } from "../oracle";
 import {
+  BlackoutResultJson,
   FactoryShieldSummary,
   ReplayJobStatus,
   ShieldReserveSafety,
@@ -9,9 +10,10 @@ import {
   fetchShieldReserveSafety,
   getExtendedDeployment,
 } from "../replay";
-import { BUNDLED_SHIELD } from "../bundledResults";
+import { BUNDLED_BLACKOUT, BUNDLED_SHIELD } from "../bundledResults";
 import { ShieldTunnel } from "./ShieldTunnel";
 import { ShieldCompare } from "./ShieldCompare";
+import { BlackoutSection } from "./BlackoutSection";
 import { KEEPER_URL } from "../config";
 
 function shortId(id: string): string {
@@ -57,6 +59,7 @@ function shieldBadge(
 
 export function ShieldTab() {
   const [shield, setShield] = useState<ShieldResultJson | null>(BUNDLED_SHIELD);
+  const [blackout, setBlackout] = useState<BlackoutResultJson | null>(BUNDLED_BLACKOUT);
   const [factoryShields, setFactoryShields] = useState<FactoryShieldSummary[]>([]);
   const [job, setJob] = useState<ReplayJobStatus>({
     running: false,
@@ -93,6 +96,7 @@ export function ShieldTab() {
       if (mountedRef.current && data.ok) {
         const s: ShieldResultJson | null = data.shield ?? BUNDLED_SHIELD;
         setShield(s);
+        setBlackout(data.blackout ?? BUNDLED_BLACKOUT);
         setServerOnline(true);
         if (s?.shieldId && s?.poolId) {
           const safety = await fetchShieldReserveSafety(s.shieldId, s.poolId);
@@ -109,6 +113,28 @@ export function ShieldTab() {
     setLastRunFailed(false);
     try {
       const res = await fetch(`${KEEPER_URL}/replay/shield`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      setJob({
+        running: true,
+        job: data.job,
+        pool: data.pool,
+        logLines: data.logLines || [],
+        exitCode: null,
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
+  const runBlackout = useCallback(async () => {
+    setActionError(null);
+    try {
+      const res = await fetch(`${KEEPER_URL}/replay/blackout`, {
         method: "POST",
       });
       const data = await res.json();
@@ -453,6 +479,13 @@ export function ShieldTab() {
           </p>
         )}
       </section>
+
+      <BlackoutSection
+        blackout={blackout}
+        serverOnline={serverOnline}
+        job={job}
+        onRunBlackout={runBlackout}
+      />
     </div>
   );
 }

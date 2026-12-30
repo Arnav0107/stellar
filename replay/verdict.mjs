@@ -104,3 +104,30 @@ export function evaluateS4Verdict({ repaid, hfAfterDefend }) {
 
   return "FAILED TO RUN";
 }
+
+/**
+ * Evaluate Blackout Repay replay verdict.
+ *
+ * - "BLACKOUT PROTECTED": defend() failed during blackout, blackout_repay repaid > 0,
+ *   Shield A (Blackout OFF) is liquidatable, and Shield B (Blackout ON) is not.
+ * - "FAILED TO RUN": everything else.
+ */
+export function evaluateBlackoutVerdict({
+  defendFailed,
+  blackoutRepaid,
+  auctionASucceeded,
+  auctionBSucceeded,
+}) {
+  if (
+    defendFailed === true &&
+    typeof blackoutRepaid === "number" &&
+    Number.isFinite(blackoutRepaid) &&
+    blackoutRepaid > 0 &&
+    auctionASucceeded === true &&
+    auctionBSucceeded === false
+  ) {
+    return "BLACKOUT PROTECTED";
+  }
+
+  return "FAILED TO RUN";
+}

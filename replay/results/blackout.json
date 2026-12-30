@@ -1,0 +1,185 @@
+{
+  "scenario": "BlackoutRepay",
+  "name": "Blackout Repay (Shield A OFF vs Shield B ON)",
+  "pool": "B",
+  "poolId": "CCGK53HG4B2YO5IOUBWGGAYBGQQLTIURE4IUSB6QH7GDKYVTUUPOFRO6",
+  "oracle": "CB7Z7HYHDM5XKJXDIGZJENPB5CEUIZ5MM5YAGTAUSVBTA4QQZLKJGNH4",
+  "factoryV2Id": "CCWWWFFEFGGPI6X2ZDPXHEL2MSIHPF6JCS45H4XUHK5F5DL5LD5VBGYF",
+  "ranAt": "2026-12-30T17:18:20.600Z",
+  "verdict": "BLACKOUT PROTECTED",
+  "shieldA": {
+    "shieldId": "CDXFFS3IIWOCMJMJSEHRM6PZEYF6Y24CFLVJYJTU6SX5QJ7R443DYZC6",
+    "owner": "GBX64ICIC26Y4PMDYYFL3G57IGZF7HCG7GSOS25MRKJEMTACTJ7U5LBH",
+    "blackoutEnabled": false,
+    "hfInitial": 1.1999999,
+    "hfAfterRestore": 0.9599999,
+    "debtInitial": 5000.0000024,
+    "debtAfter": 5000.0000051,
+    "reserveInitial": 1500,
+    "reserveAfter": 1500,
+    "auctionSucceeded": true,
+    "auctionOutcome": "LIQUIDATABLE"
+  },
+  "shieldB": {
+    "shieldId": "CBWK45SR3O2P7EQKWLESSAON5SERFZTHCAS4EZACHWXVVFOKONS6PPU5",
+    "owner": "GAT657HMHVQM4LP26H2SGBSVQ2REKXYZ7UH7WXG5HOL6CORNJV3CVQ7A",
+    "blackoutEnabled": true,
+    "hfInitial": 1.1999999,
+    "recordedHf": 1.1999999,
+    "hfAfterRestore": 1.1566265,
+    "debtInitial": 5000.0000013,
+    "debtAfter": 4150.0000038,
+    "reserveInitial": 1500,
+    "reserveAfter": 645.75,
+    "repaid": 850,
+    "tip": 4.25,
+    "recordHealthTx": "caa91a739b77e97d9f095e49e8211384276744acf607c9657fdc92e07aed9ac2",
+    "blackoutRepayTx": "d39e72a62f2d745004ac0e00a17fdb01fe085a22f0076304b1aebe0d9900499b",
+    "defendRejectedNote": "rejected in simulation",
+    "auctionSucceeded": false,
+    "auctionRejectedNote": "rejected in simulation",
+    "auctionOutcome": "SAFE"
+  },
+  "steps": [
+    {
+      "ts": "2026-12-30T17:15:46.029Z",
+      "label": "reset_feeds",
+      "detail": "Reset mock feeds to true prices ($0.118 tXLM)"
+    },
+    {
+      "ts": "2026-12-30T17:15:46.445Z",
+      "label": "factory_lookup_A",
+      "shieldId": "CDXFFS3IIWOCMJMJSEHRM6PZEYF6Y24CFLVJYJTU6SX5QJ7R443DYZC6",
+      "detail": "Reused A Shield CDXFFS3IIWOCMJMJSEHRM6PZEYF6Y24CFLVJYJTU6SX5QJ7R443DYZC6 from ShieldFactory V2"
+    },
+    {
+      "ts": "2026-12-30T17:15:46.852Z",
+      "label": "factory_lookup_B",
+      "shieldId": "CBWK45SR3O2P7EQKWLESSAON5SERFZTHCAS4EZACHWXVVFOKONS6PPU5",
+      "detail": "Reused B Shield CBWK45SR3O2P7EQKWLESSAON5SERFZTHCAS4EZACHWXVVFOKONS6PPU5 from ShieldFactory V2"
+    },
+    {
+      "ts": "2026-12-30T17:15:54.108Z",
+      "label": "cleanup_debt_A",
+      "txHash": "f9ad1f3e945a68ca39fc2806ec645df0c70f344caf3358c598bffdb43d7f3c6d",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/f9ad1f3e945a68ca39fc2806ec645df0c70f344caf3358c598bffdb43d7f3c6d"
+    },
+    {
+      "ts": "2026-12-30T17:15:58.936Z",
+      "label": "cleanup_coll_A",
+      "txHash": "0f420fbeb51a8344c0b4cb422cae49686d6a1ee180b4ab444f51f4028cc3b3a6",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0f420fbeb51a8344c0b4cb422cae49686d6a1ee180b4ab444f51f4028cc3b3a6"
+    },
+    {
+      "ts": "2026-12-30T17:16:03.189Z",
+      "label": "set_blackout_A",
+      "txHash": "557fa85e437740bc7ec925333a3663057a3d1be4830a1ff7ec6d259f223ffff6",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/557fa85e437740bc7ec925333a3663057a3d1be4830a1ff7ec6d259f223ffff6",
+      "detail": "Shield A Blackout Repay OFF"
+    },
+    {
+      "ts": "2026-12-30T17:16:08.258Z",
+      "label": "supply_collateral_A",
+      "txHash": "dfb6931841edf50b8bea32f088b2d4ae09440578d2e5be1ec11ada852b0edd0c",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/dfb6931841edf50b8bea32f088b2d4ae09440578d2e5be1ec11ada852b0edd0c",
+      "detail": "Shield A supplied 100,000 tXLM"
+    },
+    {
+      "ts": "2026-12-30T17:16:13.378Z",
+      "label": "borrow_A",
+      "txHash": "bb5e996f6fd3720b1878ec646decdf5663b3cdc743299666969bf2ffded3bd1d",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/bb5e996f6fd3720b1878ec646decdf5663b3cdc743299666969bf2ffded3bd1d",
+      "detail": "Shield A borrowed 5,000 tUSDC"
+    },
+    {
+      "ts": "2026-12-30T17:16:18.805Z",
+      "label": "cleanup_debt_B",
+      "txHash": "71444289f5b4cb2ebe0f1d57ad30f1cbbbd0ffbc36871107548fc7dc86d9c87f",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/71444289f5b4cb2ebe0f1d57ad30f1cbbbd0ffbc36871107548fc7dc86d9c87f"
+    },
+    {
+      "ts": "2026-12-30T17:16:23.924Z",
+      "label": "cleanup_coll_B",
+      "txHash": "12cc09350e71e957d9f148fee23472ed8e9ac60f84febc06772116c26f2c435d",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/12cc09350e71e957d9f148fee23472ed8e9ac60f84febc06772116c26f2c435d"
+    },
+    {
+      "ts": "2026-12-30T17:16:29.356Z",
+      "label": "deposit_reserve_B",
+      "txHash": "a57a620825babb4ee9351e4accac777fd7f0492b64b325eaa127a61b63f18d91",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/a57a620825babb4ee9351e4accac777fd7f0492b64b325eaa127a61b63f18d91"
+    },
+    {
+      "ts": "2026-12-30T17:16:34.395Z",
+      "label": "set_blackout_B",
+      "txHash": "342cf7bc19cf92e8e707c78fce422a353efa7e8543817e51ca19bf2c8790f357",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/342cf7bc19cf92e8e707c78fce422a353efa7e8543817e51ca19bf2c8790f357",
+      "detail": "Shield B Blackout Repay ON (trigger 1.30, max 850)"
+    },
+    {
+      "ts": "2026-12-30T17:16:39.452Z",
+      "label": "supply_collateral_B",
+      "txHash": "a475a597ff202d1df994dbaffa6cce559d827c30939c395c2a3e9ea5cb03e4a3",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/a475a597ff202d1df994dbaffa6cce559d827c30939c395c2a3e9ea5cb03e4a3",
+      "detail": "Shield B supplied 100,000 tXLM"
+    },
+    {
+      "ts": "2026-12-30T17:16:44.517Z",
+      "label": "borrow_B",
+      "txHash": "0a5f31f0ed2c7b53b9df04822b761164fdbc74311775f2692ba35224ceccf254",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/0a5f31f0ed2c7b53b9df04822b761164fdbc74311775f2692ba35224ceccf254",
+      "detail": "Shield B borrowed 5,000 tUSDC"
+    },
+    {
+      "ts": "2026-12-30T17:17:14.512Z",
+      "label": "open_positions_120",
+      "hfA": 1.1999999,
+      "hfB": 1.1999999,
+      "detail": "Both Shields at $0.080 tXLM (HF A=1.2000, HF B=1.2000)"
+    },
+    {
+      "ts": "2026-12-30T17:17:17.902Z",
+      "label": "record_health",
+      "txHash": "caa91a739b77e97d9f095e49e8211384276744acf607c9657fdc92e07aed9ac2",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/caa91a739b77e97d9f095e49e8211384276744acf607c9657fdc92e07aed9ac2",
+      "recordedHf": 1.1999999,
+      "detail": "Recorded HF=1.2000 on Shield B"
+    },
+    {
+      "ts": "2026-12-30T17:17:40.470Z",
+      "label": "blackout_and_defend_fail",
+      "txHash": "rejected in simulation",
+      "priceAvailable": false,
+      "error": "HostError: Error(Contract, #5)",
+      "detail": "Bulwark RED (priceAvailable=false); defend() rejected in simulation"
+    },
+    {
+      "ts": "2026-12-30T17:17:48.510Z",
+      "label": "blackout_repay",
+      "txHash": "d39e72a62f2d745004ac0e00a17fdb01fe085a22f0076304b1aebe0d9900499b",
+      "explorerUrl": "https://stellar.expert/explorer/testnet/tx/d39e72a62f2d745004ac0e00a17fdb01fe085a22f0076304b1aebe0d9900499b",
+      "repaid": 850,
+      "tip": 4.25,
+      "detail": "blackout_repay on B repaid=850.00 tUSDC, tip=4.25 tUSDC"
+    },
+    {
+      "ts": "2026-12-30T17:18:19.562Z",
+      "label": "restore_feeds_lower",
+      "hfA": 0.9599999,
+      "hfB": 1.1566265,
+      "debtA": 5000.0000051,
+      "debtB": 4150.0000038,
+      "detail": "Feeds restored at $0.064 (-20%): HF A=0.9600, HF B=1.1566"
+    },
+    {
+      "ts": "2026-12-30T17:18:20.599Z",
+      "label": "liquidation_check",
+      "auctionASucceeded": true,
+      "auctionBSucceeded": false,
+      "auctionATx": "simulated (succeeded)",
+      "auctionBTx": "rejected in simulation",
+      "auctionBError": "HostError: Error(Contract, #1211)",
+      "detail": "Auction simulation: Shield A=LIQUIDATABLE, Shield B=SAFE (rejected in simulation)"
+    }
+  ]
+}

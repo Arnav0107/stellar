@@ -1,4 +1,9 @@
-import { ReplayResultJson, ReplayResultsBundle, ShieldResultJson } from "./replay";
+import {
+  BlackoutResultJson,
+  ReplayResultJson,
+  ReplayResultsBundle,
+  ShieldResultJson,
+} from "./replay";
 
 const bundledModules = import.meta.glob<Record<string, unknown>>(
   "../../replay/results/*.json",
@@ -22,3 +27,6 @@ export const BUNDLED_RESULTS: ReplayResultsBundle = {
 
 export const BUNDLED_SHIELD: ShieldResultJson | null =
   getBundled<ShieldResultJson>("shield.json");
+
+export const BUNDLED_BLACKOUT: BlackoutResultJson | null =
+  getBundled<BlackoutResultJson>("blackout.json");

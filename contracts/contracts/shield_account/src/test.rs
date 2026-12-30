@@ -1564,24 +1564,3 @@ fn test_defend_clears_health_record() {
     assert!(res.repaid > 0);
     assert_eq!(h.shield().get_health_record(), None);
 }
-
-#[test]
-fn test_defend_clears_health_record() {
-    let h = setup(13_000_000, 16_000_000, 5_000 * ONE_TOKEN, 50, 1_500 * ONE_TOKEN);
-
-    // Record health while healthy (defend no-op must NOT clear it), then crash & defend (repaid > 0 must clear it).
-    h.shield().record_health();
-    assert!(h.shield().get_health_record().is_some());
-    let noop = h.shield().defend(&h.keeper);
-    assert_eq!(noop.repaid, 0);
-    assert!(h.shield().get_health_record().is_some());
-
-    h.oracle()
-        .set_price(&Asset::Stellar(h.xlm.clone()), &Some(XLM_CRASH_14));
-    h.shield().record_health();
-    assert!(h.shield().get_health_record().is_some());
-
-    let res = h.shield().defend(&h.keeper);
-    assert!(res.repaid > 0);
-    assert_eq!(h.shield().get_health_record(), None);
-}

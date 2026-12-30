@@ -190,6 +190,15 @@ Key properties implemented in the contract:
 - Factory registry is indexed and deterministic per `(owner, pool)`.
 - Factory does not retain an admin backdoor to move funds or reconfigure already deployed Shields.
 
+### Blackout Repay
+
+`ShieldAccount` also supports an optional **Blackout Repay** mode (`OFF` by default, enabled by the owner via `set_blackout`). While oracle prices are available, anyone can call `record_health()` to snapshot the position's health factor and timestamp. If the oracle later loses its price (`RED` / `None`), a keeper can call `blackout_repay(keeper)` to repay a bounded `max_repay` from the reserve (without needing a price, subject to expiry, cooldown, and the 24-hour spend cap) before prices return and liquidators can open an auction.
+
+**Limits of Blackout Repay:**
+- The recorded health factor can be out of date if the market moved after `record_health()` and before the blackout.
+- A pre-funded `tUSDC` reserve in the Shield is still required.
+- Nothing works once a liquidation auction is already open and the oracle has no price (`blackout_repay` refuses when an auction is open, and `DeleteLiquidationAuction` cannot run without prices).
+
 The exact contract source is in:
 - `contracts/contracts/shield_account/src/lib.rs`
 - `contracts/contracts/shield_factory/src/lib.rs`
